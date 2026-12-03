@@ -51,3 +51,30 @@ All four protected files remain byte-identical to the pre-C1/origin-main baselin
 - **Branch full verify (clean committed tree @ `6555b06555b20ffa99a7c8089b611aa99d4b0956`):** `mvn clean verify` — `Tests run: 253, Failures: 1, Errors: 0, Skipped: 0`.
 - **Only failure:** `ca.feedline.OutboxCleanupIntegrationTest.cleanupDeletesOnlyExpiredPublishedRowsInBatches` at line 101 — `expected: 5 but was: 6`. Pre-existing on base (documented in this report and known baseline defect); not caused by C1-fix.
 - **SpotBugs:** Surefire halted `clean verify` at test phase; ran `mvn -q -DskipTests verify` on the same clean committed tree — completed with no SpotBugs output/errors (BUILD SUCCESS path).
+
+
+## C1-fix2 — snapshot transaction
+
+### Code commit
+- Full SHA: `8e3210f9f9dfe6591af8f7c4d35bca05c8e5ed0a`
+- Summary: Open a real transaction on the scheduled cluster-bank snapshot entry point.
+
+### Diagnosis
+- Live log (2026-12-03 17:08): `ClusterBankService` bean existed and snapshot ran, but threw `org.hibernate.LazyInitializationException` ("could not initialize proxy [FeedSource#5] - no Session") at `ClusterBankService.sortedSourceNames`; 0 rows banked.
+- Cause: `snapshot()` was `@Transactional`, but `scheduledSnapshot()` called it from the same class. Self-invocation bypassed the Spring proxy, so no transaction/session opened on the production path; first lazy association touch (`item.getSource().getName()`) failed. Failure was caught/logged each cycle; nothing corrupted. Cluster pass never touched lazy source proxy; seam tests used fake entities; wiring test asserted presence only.
+
+### Fix
+- `src/main/java/ca/feedline/service/ClusterBankService.java`: added `@Transactional` to `scheduledSnapshot()` (scheduler invokes it through proxy, so transaction opens). Kept existing `@Transactional` on `snapshot()` and kept try/catch + logging unchanged. No other file changes.
+
+### Test
+- `src/test/java/ca/feedline/ClusterBankSnapshotIntegrationTest.java` (Testcontainers PostgreSQL 16.16-alpine, real JPA repositories, full `@SpringBootTest`; test class NOT `@Transactional`, no test-managed session).
+- Seeds via repositories in their own transactions: two `FeedSource`s, two `Item`s (distinct titles, fetchedAt set), one `StoryCluster` (representative first item, timestamps set), two `StoryClusterMember`s.
+- Calls `clusterBankService.scheduledSnapshot()` — the production entry point, not `snapshot()` directly.
+- Asserts: `bankVersions.count()==1`; row `memberCount==2`; payload contains both source names.
+- This test fails on the pre-fix state (0 rows banked due to LazyInitializationException on lazy source access without session) and passes with the one-annotation fix.
+
+### Verification
+- **Targeted (Step 3):** `mvn -q -Dtest=ClusterBankSnapshotIntegrationTest,ClusterBankWiringTest,ClusterBankSeamTest,DockerFreeSmokeSliceTest,SchedulerInvokesPollerTest test` — 8 tests, 0 failures, 0 errors (`ClusterBankSnapshotIntegrationTest:1, ClusterBankWiringTest:1, ClusterBankSeamTest:4, DockerFreeSmokeSliceTest:1, SchedulerInvokesPollerTest:1`).
+- **Branch full verify (clean committed tree @ `8e3210f9f9dfe6591af8f7c4d35bca05c8e5ed0a`):** `mvn clean verify` — `Tests run: 254, Failures: 1, Errors: 0, Skipped: 0`.
+- **Only failure:** `ca.feedline.OutboxCleanupIntegrationTest.cleanupDeletesOnlyExpiredPublishedRowsInBatches` line 101 — `expected: 5 but was: 6`. Pre-existing known baseline defect; not caused by C1-fix2.
+- **SpotBugs:** Surefire halted `clean verify` at test phase; `mvn -q -DskipTests verify` on same clean committed tree completed BUILD SUCCESS.
