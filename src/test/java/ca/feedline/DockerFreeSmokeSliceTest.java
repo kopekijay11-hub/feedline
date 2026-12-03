@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "feed.scheduling-enabled=false",
         "feed.outbox.enabled=false",
         "feed.cluster.enabled=false",
+        "feed.cluster-bank.enabled=false",
         "feed.outbox.cleanup.enabled=false",
         "feed.poll-delay=86400000",
         "management.endpoint.health.group.readiness.include=readinessState"

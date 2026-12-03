@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyString;
         "feed.poll-delay=200",
         "feed.outbox.enabled=false",
         "feed.cluster.enabled=false",
+        "feed.cluster-bank.enabled=false",
         "management.endpoint.health.group.readiness.include=readinessState"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

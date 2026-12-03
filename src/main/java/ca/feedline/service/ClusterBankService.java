@@ -17,7 +17,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -37,7 +36,6 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 @Service
-@ConditionalOnBean(StoryClusterRepository.class)
 @ConditionalOnProperty(name = "feed.cluster-bank.enabled", havingValue = "true", matchIfMissing = true)
 @SuppressFBWarnings(value = {"EI_EXPOSE_REP2", "REC_CATCH_EXCEPTION"},
         justification = "injected Spring collaborators are stored as-is; the scheduled snapshot deliberately never throws")
