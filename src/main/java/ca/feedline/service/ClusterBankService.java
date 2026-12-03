@@ -91,6 +91,7 @@ public class ClusterBankService {
     }
 
     @Scheduled(fixedDelayString = "${feed.cluster-bank.interval-ms:300000}")
+    @Transactional
     public void scheduledSnapshot() {
         log.info("Cluster bank snapshot started");
         long startedAt = System.nanoTime();
