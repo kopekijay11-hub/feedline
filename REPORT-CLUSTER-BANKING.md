@@ -26,3 +26,28 @@ All four protected files remain byte-identical to the pre-C1/origin-main baselin
 
 ## Known baseline defect
 `OutboxCleanupIntegrationTest.cleanupDeletesOnlyExpiredPublishedRowsInBatches` failure is pre-existing on base `615614f24d6acd03182dea19e6e5c2fc59b5e255` as of 2026-12-03 and is NOT caused by C1.
+
+
+## C1-fix — bean wiring
+
+### Code commit
+- Full SHA: `6555b06555b20ffa99a7c8089b611aa99d4b0956`
+- Summary: Restore production bean wiring for `ClusterBankService`.
+
+### Diagnosis
+- `ClusterBankService` is `@Service` component-scanned. Its `@ConditionalOnBean(StoryClusterRepository.class)` evaluated before Spring Data repository bean definitions registered in the real application, so the bean was silently not created and `cluster_bank_versions` stayed empty (no `ClusterBankService` log lines). `StoryClusterService` has the same repository shape but uses `@ConditionalOnProperty` (no `@ConditionalOnBean`) and runs fine.
+- After removing `@ConditionalOnBean`, JPA-excluded smoke slices (`DockerFreeSmokeSliceTest`, `SchedulerInvokesPollerTest`) failed context load because they exclude DataSource/JPA/Flyway auto-config and do not provide cluster/bank repositories, while `ClusterBankService` (property default `true`) still required them. Both slices already set `feed.cluster.enabled=false`; they predated `feed.cluster-bank.enabled`.
+
+### Fix (both halves)
+1. `src/main/java/ca/feedline/service/ClusterBankService.java`: removed `@ConditionalOnBean(StoryClusterRepository.class)` and its import; kept `@ConditionalOnProperty(name = "feed.cluster-bank.enabled", havingValue = "true", matchIfMissing = true)`.
+2. `src/test/java/ca/feedline/DockerFreeSmokeSliceTest.java` and `src/test/java/ca/feedline/SchedulerInvokesPollerTest.java`: added `"feed.cluster-bank.enabled=false"` alongside existing `feed.cluster.enabled=false` (test files only).
+
+### Wiring test
+- `src/test/java/ca/feedline/ClusterBankWiringTest.java` (Testcontainers PostgreSQL 16.16-alpine, real JPA repositories, full `@SpringBootTest` context, same harness pattern as `OutboxCleanupIntegrationTest`).
+- Test: `clusterBankServiceBeanIsPresent` asserts `applicationContext.getBean(ClusterBankService.class)` is not null. This exercises the production wiring path (component scan + real repository registration) and would fail when the `@ConditionalOnBean` prevented bean creation.
+
+### Verification
+- **Targeted slice run (Step 3):** `mvn -q -Dtest=DockerFreeSmokeSliceTest,SchedulerInvokesPollerTest,ClusterBankSeamTest test` — 6 tests, 0 failures, 0 errors.
+- **Branch full verify (clean committed tree @ `6555b06555b20ffa99a7c8089b611aa99d4b0956`):** `mvn clean verify` — `Tests run: 253, Failures: 1, Errors: 0, Skipped: 0`.
+- **Only failure:** `ca.feedline.OutboxCleanupIntegrationTest.cleanupDeletesOnlyExpiredPublishedRowsInBatches` at line 101 — `expected: 5 but was: 6`. Pre-existing on base (documented in this report and known baseline defect); not caused by C1-fix.
+- **SpotBugs:** Surefire halted `clean verify` at test phase; ran `mvn -q -DskipTests verify` on the same clean committed tree — completed with no SpotBugs output/errors (BUILD SUCCESS path).
