@@ -160,6 +160,10 @@ feed:
     wire-threshold: 0.40
     pass-delay-ms: 300000
 
+  cluster-bank:
+    enabled: true
+    interval-ms: 300000
+
   items:
     # Items query defaults. default-page-size is clamped to 1..max-page-size;
     # max-page-size is clamped to >=1; search-language falls back to "english".
