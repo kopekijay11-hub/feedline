@@ -299,6 +299,7 @@
       ui.outboxPublished.textContent = fmtNumber(data.publishedCount);
       ui.outboxPoison.textContent = fmtNumber(data.poisonedCount);
       ui.adminSummary.textContent = `Admin token active — pending ${data.pendingCount}, poison ${data.poisonedCount}`;
+      try { window.dispatchEvent(new CustomEvent('fl-outbox', { detail: { pendingCount: data.pendingCount, publishedCount: data.publishedCount, poisonedCount: data.poisonedCount } })); } catch (_) {}
       clearError(ui.healthError);
       return true;
      } catch (err) {
@@ -306,6 +307,7 @@
       ui.outboxPending.textContent = '\u2014';
       ui.outboxPublished.textContent = '\u2014';
       ui.outboxPoison.textContent = '\u2014';
+      try { window.dispatchEvent(new CustomEvent('fl-outbox', { detail: null })); } catch (_) {}
       if (err.status === 401 || err.status === 403) {
         ui.adminSummary.textContent = 'Admin key required to view outbox stats';
       } else if (closed) {
@@ -475,6 +477,16 @@
     ui.overallStatus.setAttribute('data-state', cls);
     ui.overallStatus.classList.remove('state-up', 'state-down', 'state-degraded', 'state-loading', 'state-empty');
     ui.overallStatus.classList.add('state-' + cls);
+      try {
+        window.dispatchEvent(new CustomEvent('fl-health', { detail: {
+          actuatorOk: actuatorOk,
+          total: sources ? sources.length : null,
+          up: sources ? sources.filter(s => s.state === 'UP').length : null,
+          needing: sources ? sources.filter(s => s.state !== 'UP' && s.state !== 'DISABLED').length : null,
+          heartbeatStale: !!(aggregate && aggregate.heartbeatStale),
+          lastCompletedPollCycle: aggregate ? (aggregate.lastCompletedPollCycle || null) : null
+        } }));
+      } catch (_) {}
   }
 
   function categoryOf(name) {

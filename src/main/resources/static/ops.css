@@ -218,3 +218,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-width: 2px;
   margin:0 0 0.5rem; }
 .popover-preview { margin-top:0.5rem; }
 .preview-list { margin:0; padding-left:1.1rem; }
+
+.status-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.status-strip:empty { display: none; }
+.ss-tile { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; min-width: 120px; background: rgba(24, 36, 51, 0.6); }
+.ss-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.ss-value { font-size: 16px; font-weight: 600; margin-top: 2px; }
+.ss-tile[data-state="ok"] .ss-value { color: var(--good); }
+.ss-tile[data-state="warn"] .ss-value { color: var(--accent); }
+.ss-tile[data-state="bad"] .ss-value { color: var(--bad); }
+#view-ops-btn.has-alerts { border-color: var(--accent); color: var(--accent); }
+#ops-alert-count { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 11px; font-weight: 700; }
