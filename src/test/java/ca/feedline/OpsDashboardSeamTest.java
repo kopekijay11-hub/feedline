@@ -169,4 +169,33 @@ class OpsDashboardSeamTest {
         assertThat(js).doesNotContain("Business & Markets");
         assertThat(js).contains("now.getTime() - 7 * 24 * 60 * 60 * 1000");
     }
+
+    @Test
+    void statusStripAssetsPresent() throws Exception {
+        String html = mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("/status.js");
+        assertThat(html).contains("id=\"status-strip\"");
+
+        String statusJs = mockMvc.perform(get("/status.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(statusJs).contains("fl-health");
+        assertThat(statusJs).contains("fl-outbox");
+        assertThat(statusJs).contains("status-strip");
+        assertThat(statusJs).contains("ops-alert-count");
+
+        String opsJs = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(opsJs).contains("CustomEvent('fl-health'");
+        assertThat(opsJs).contains("CustomEvent('fl-outbox'");
+
+        String css = mockMvc.perform(get("/ops.css"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(css).contains(".status-strip");
+        assertThat(css).contains(".ss-tile");
+    }
 }
