@@ -11,7 +11,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -30,7 +33,17 @@ import static org.mockito.Mockito.mock;
 @Testcontainers
 @SpringBootTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@Import(OutboxCleanupIntegrationTest.FixedClockConfig.class)
 class OutboxCleanupIntegrationTest {
+
+    @TestConfiguration
+    static class FixedClockConfig {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+    }
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16.16-alpine")
@@ -95,7 +108,6 @@ class OutboxCleanupIntegrationTest {
         poisoned.markPoisoned(NOW.minusSeconds(1000));
         outboxEvents.save(poisoned);
 
-        // Use fixed clock? cleanupService uses system clock; retention cutoff based on now. Old enough.
         int deleted = cleanupService.cleanup();
 
         assertThat(deleted).isEqualTo(5);
