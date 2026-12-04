@@ -97,6 +97,8 @@ public class FeedProperties {
 
     private Cluster cluster = new Cluster();
 
+    private Retention retention = new Retention();
+
     public List<Source> getSources() {
         return sources;
     }
@@ -209,6 +211,14 @@ public class FeedProperties {
         this.outbox = outbox;
     }
 
+    public Retention getRetention() {
+        return retention;
+    }
+
+    public void setRetention(Retention retention) {
+        this.retention = retention == null ? new Retention() : retention;
+    }
+
     public Admin getAdmin() {
         return admin;
     }
@@ -247,6 +257,45 @@ public class FeedProperties {
 
     public void setItems(Items items) {
         this.items = items == null ? new Items() : items;
+    }
+
+    public static class Retention {
+        private boolean enabled = true;
+        private Duration itemRetention = Duration.ofDays(90);
+        private int batchSize = 500;
+        private String cron = "0 30 3 * * *";
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public Duration getItemRetention() {
+            return itemRetention;
+        }
+
+        public void setItemRetention(Duration itemRetention) {
+            this.itemRetention = itemRetention;
+        }
+
+        public int getBatchSize() {
+            return batchSize;
+        }
+
+        public void setBatchSize(int batchSize) {
+            this.batchSize = Math.max(1, Math.min(batchSize, 1000));
+        }
+
+        public String getCron() {
+            return cron;
+        }
+
+        public void setCron(String cron) {
+            this.cron = cron == null || cron.isBlank() ? "0 30 3 * * *" : cron;
+        }
     }
 
     /**
