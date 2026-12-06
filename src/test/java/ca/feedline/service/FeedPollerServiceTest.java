@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -239,7 +240,72 @@ class FeedPollerServiceTest {
 
         assertThat(poller.pollSingleSource(new Source("Fixture", URL))).isZero();
 
-        assertThat(stored.getLastErrorClass()).isEqualTo("PARSE");
+        assertThat(stored.getLastErrorClass()).isEqualTo("WRONG_CONTENT");
+        assertThat(stored.getEtag()).isEqualTo(OLD_ETAG);
+        assertThat(stored.getLastModified()).isEqualTo(OLD_LAST_MODIFIED);
+        verifyNoInteractions(itemIngest, skipRecorder);
+    }
+
+    @Test
+    void htmlIndexPage_isRejectedAsNotFeedDocument() {
+        String html = "<!DOCTYPE html><html><head><title>France 24 - RSS feeds</title></head>"
+                + "<body><h1>RSS feeds</h1></body></html>";
+
+        assertThatThrownBy(() -> poller.parse(html))
+                .isInstanceOf(NotFeedDocumentException.class)
+                .hasMessageContaining("not a feed document");
+    }
+
+    @Test
+    void rssWithDoctypeAfterXmlDeclaration_passesGuardButFailsInRome() {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<!DOCTYPE rss PUBLIC \"-//Netscape Communications//DTD RSS 0.91//EN\" "
+                + "\"http://my.netscape.com/publish/formats/rss-0.91.dtd\">"
+                + "<rss version=\"2.0\"><channel><title>Fixture</title>"
+                + "<link>http://example.test</link><description>Fixture</description>"
+                + "<item><guid>guid-1</guid><link>http://example.test/1</link>"
+                + "<title>One</title><description>One</description></item>"
+                + "</channel></rss>";
+
+        assertThatThrownBy(() -> poller.parse(xml))
+                .isNotInstanceOf(NotFeedDocumentException.class);
+    }
+
+    @Test
+    void minimalValidRssAndAtomBothParseEntries() throws Exception {
+        String rss = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<rss version=\"2.0\"><channel><title>Fixture</title>"
+                + "<link>http://example.test</link><description>Fixture</description>"
+                + "<item><guid>guid-1</guid><link>http://example.test/1</link>"
+                + "<title>One</title><description>One</description></item>"
+                + "</channel></rss>";
+        String atom = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<feed xmlns=\"http://www.w3.org/2005/Atom\">"
+                + "<title>Fixture</title><id>urn:uuid:1</id>"
+                + "<updated>2025-11-19T00:00:00Z</updated>"
+                + "<entry><title>One</title><id>urn:uuid:2</id>"
+                + "<updated>2025-11-19T00:00:00Z</updated>"
+                + "<link href=\"http://example.test/1\"/></entry>"
+                + "</feed>";
+
+        assertThat(poller.parse(rss)).hasSize(1);
+        assertThat(poller.parse(atom)).hasSize(1);
+    }
+
+    @Test
+    void france24HtmlIndexPage_recordsWrongContentWithoutAdvancingValidatorsOrStoringItems() {
+        FeedSource stored = storedSource();
+        when(sources.findByUrl(URL)).thenReturn(Optional.of(stored));
+        when(sources.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(fetcher.fetch(URL, OLD_ETAG, OLD_LAST_MODIFIED))
+                .thenReturn(new FeedFetchResult(200,
+                        "<!DOCTYPE html><html><head><title>France 24 - RSS feeds</title></head>"
+                                + "<body><h1>RSS feeds</h1></body></html>",
+                        URL, "\"new-etag\"", "Wed, 20 Nov 2025 00:00:00 GMT"));
+
+        assertThat(poller.pollSingleSource(new Source("Fixture", URL))).isZero();
+
+        assertThat(stored.getLastErrorClass()).isEqualTo("WRONG_CONTENT");
         assertThat(stored.getEtag()).isEqualTo(OLD_ETAG);
         assertThat(stored.getLastModified()).isEqualTo(OLD_LAST_MODIFIED);
         verifyNoInteractions(itemIngest, skipRecorder);

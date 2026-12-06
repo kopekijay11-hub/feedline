@@ -596,6 +596,13 @@ public class FeedPollerService {
             List<SyndEntry> entries;
             try {
                 entries = parse(result.content());
+            } catch (NotFeedDocumentException e) {
+                log.error("Feed {} is not a feed document: {}", source.getUrl(), e.getMessage());
+                recordFailure(source, "WRONG_CONTENT", "WRONG_CONTENT: " + e.getMessage(), null);
+                if (metrics != null) {
+                    metrics.recordPollError();
+                }
+                return 0;
             } catch (Exception e) {
                 log.error("Failed to parse feed from {}: {}", source.getUrl(), e.getMessage());
                 recordFailure(source, "PARSE", "PARSE: " + e.getMessage(), null);
@@ -758,6 +765,12 @@ public class FeedPollerService {
         }
         if (content.startsWith("\uFEFF")) {
             content = content.substring(1);
+        }
+        String trimmed = content.stripLeading();
+        if (!trimmed.startsWith("<?xml") && !trimmed.startsWith("<rss")
+                && !trimmed.startsWith("<feed") && !trimmed.startsWith("<rdf")) {
+            String preview = trimmed.substring(0, Math.min(60, trimmed.length())).replaceAll("\\s+", " ");
+            throw new NotFeedDocumentException("not a feed document (starts with: " + preview + ")");
         }
         SyndFeedInput input = new SyndFeedInput();
         input.setAllowDoctypes(false);

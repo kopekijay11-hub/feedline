@@ -320,7 +320,7 @@ class SourceHealthSeamTest {
         MvcResult res = mockMvc.perform(get("/api/v1/sources/health"))
                 .andReturn();
         String json = res.getResponse().getContentAsString();
-        assertThat(json).contains("PARSE");
+        assertThat(json).contains("WRONG_CONTENT");
         assertThat(json).contains("DEGRADED");
     }
 
