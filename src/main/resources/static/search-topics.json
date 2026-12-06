@@ -4,5 +4,8 @@
   "hockey": ["nhl", "senators", "leafs", "canadiens", "habs", "puck", "stanley"],
   "markets": ["stocks", "shares", "nasdaq", "dow", "tsx", "earnings", "investors", "trading", "futures", "commodities"],
   "politics": ["parliament", "election", "senate", "congress", "minister", "government", "legislature", "campaign"],
-  "technology": ["tech", "software", "semiconductor", "chips", "smartphone", "cybersecurity", "gadgets"]
+  "technology": ["tech", "software", "semiconductor", "chips", "smartphone", "cybersecurity", "gadgets"],
+  "business": ["company", "companies", "corporate", "earnings", "economy", "economic", "employment", "inflation", "interest", "jobs", "merger", "trade", "unemployment"],
+  "finance": ["banking", "banks", "bitcoin", "bonds", "crypto", "currency", "dollar", "investing", "investor", "investors", "loonie", "shares", "stocks"],
+  "finances": ["banking", "banks", "bitcoin", "bonds", "crypto", "currency", "dollar", "investing", "investor", "investors", "loonie", "shares", "stocks"]
 }

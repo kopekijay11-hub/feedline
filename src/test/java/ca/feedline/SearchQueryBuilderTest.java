@@ -20,6 +20,24 @@ class SearchQueryBuilderTest {
     }
 
     @Test
+    void businessExpandsToTopicTerms() {
+        String tsq = SearchQueryBuilder.build("business",
+                Map.of("business", List.of("company", "companies", "corporate", "earnings", "economy", "economic",
+                        "employment", "inflation", "interest", "jobs", "merger", "trade", "unemployment")));
+        assertThat(tsq).contains("economy");
+        assertThat(tsq).contains("trade");
+    }
+
+    @Test
+    void financesExpandsToFinanceTerms() {
+        String tsq = SearchQueryBuilder.build("finances",
+                Map.of("finances", List.of("banking", "banks", "bitcoin", "bonds", "crypto", "currency", "dollar",
+                        "investing", "investor", "investors", "loonie", "shares", "stocks")));
+        assertThat(tsq).contains("banking");
+        assertThat(tsq).contains("stocks");
+    }
+
+    @Test
     void prefixVariantsPresent() {
         assertThat(SearchQueryBuilder.build("weather", Map.of()))
                 .isEqualTo("weather | weather:*");
