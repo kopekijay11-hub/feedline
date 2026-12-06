@@ -107,7 +107,7 @@ class OpsDashboardSeamTest {
         assertThat(js).contains("function buildItemsQuery(cursor) {");
         assertThat(js).contains("const q = ui.filterQ.value.trim();");
         assertThat(js).contains("if (q) params.set('q', q);");
-        assertThat(js).contains("if (q || state.topStories) params.set('sort', 'top');");
+        assertThat(js).contains("if (state.topStories) params.set('sort', 'top');");
     }
 
     @Test
@@ -124,7 +124,7 @@ class OpsDashboardSeamTest {
         assertThat(js).contains("topStories: false");
         assertThat(js).contains("topStories: el('top-stories')");
         assertThat(js).contains("state.topStories = !state.topStories;");
-        assertThat(js).contains("if (q || state.topStories) params.set('sort', 'top');");
+        assertThat(js).contains("if (state.topStories) params.set('sort', 'top');");
     }
 
     @Test
@@ -197,5 +197,15 @@ class OpsDashboardSeamTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(css).contains(".status-strip");
         assertThat(css).contains(".ss-tile");
+    }
+
+    @Test
+    void explorerSearchIgnoresWindowAndTopSort() throws Exception {
+        String js = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(js).contains("if (from && !q) params.set('fetchedFrom', from);");
+        assertThat(js).contains("if (to && !q) params.set('fetchedTo', to);");
+        assertThat(js).contains("if (state.topStories) params.set('sort', 'top');");
     }
 }
