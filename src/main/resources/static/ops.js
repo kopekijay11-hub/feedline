@@ -630,7 +630,7 @@
     if (to && !q) params.set('fetchedTo', to);
     if (size) params.set('size', size);
     if (cursor) params.set('cursor', cursor);
-    if (state.topStories) params.set('sort', 'top');
+    if (q || state.topStories) params.set('sort', 'top');
     return params;
   }
 
