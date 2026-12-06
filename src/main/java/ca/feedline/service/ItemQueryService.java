@@ -28,6 +28,7 @@ public class ItemQueryService {
     private final EntityManager entityManager;
     private final FeedProperties.Items itemsConfig;
     private StoryClusterMemberRepository clusterMemberRepository;
+    private SearchExpansionService searchExpansionService;
 
     ItemQueryService(EntityManager entityManager) {
         this(entityManager, new FeedProperties().getItems(), null);
@@ -41,6 +42,11 @@ public class ItemQueryService {
     @Autowired
     public void setStoryClusterMemberRepository(StoryClusterMemberRepository clusterMemberRepository) {
         this.clusterMemberRepository = clusterMemberRepository;
+    }
+
+    @Autowired
+    public void setSearchExpansionService(SearchExpansionService searchExpansionService) {
+        this.searchExpansionService = searchExpansionService;
     }
 
     ItemQueryService(EntityManager entityManager, FeedProperties.Items itemsConfig) {
@@ -191,8 +197,17 @@ public class ItemQueryService {
         if (!effective.isEmpty()) {
             where.append(" AND source_id IN (:sources)");
         }
+        String qTsq = null;
         if (q != null && !q.isBlank()) {
-            where.append(" AND search_vector @@ plainto_tsquery(CAST(:searchLanguage AS regconfig), :q)");
+            qTsq = SearchQueryBuilder.build(q,
+                    searchExpansionService == null ? Map.of() : searchExpansionService.expansions());
+            if (qTsq != null) {
+                where.append(" AND (search_vector @@ to_tsquery(CAST(:searchLanguage AS regconfig), :qTsq)")
+                        .append(" OR search_vector @@ plainto_tsquery(CAST(:searchLanguage AS regconfig), :q)")
+                        .append(" OR source_id IN (SELECT id FROM feed_sources WHERE name ILIKE :qLike))");
+            } else {
+                where.append(" AND search_vector @@ plainto_tsquery(CAST(:searchLanguage AS regconfig), :q)");
+            }
         }
         if (from != null) {
             where.append(" AND published_at >= :from");
@@ -212,7 +227,7 @@ public class ItemQueryService {
         // total count (filters only, no cursor)
         String countSql = "SELECT COUNT(*) FROM items " + where;
         Query countQuery = entityManager.createNativeQuery(countSql);
-        bindParams(countQuery, effective, q, from, to, fetchedFrom, fetchedTo, null);
+        bindParams(countQuery, effective, q, from, to, fetchedFrom, fetchedTo, null, qTsq);
         long total = ((Number) countQuery.getSingleResult()).longValue();
 
         // page query
@@ -245,7 +260,7 @@ public class ItemQueryService {
             pageSql.append(" ORDER BY i.fetched_at DESC, i.id DESC LIMIT :limit");
         }
         Query pageQuery = entityManager.createNativeQuery(pageSql.toString());
-        bindParams(pageQuery, effective, q, from, to, fetchedFrom, fetchedTo, c);
+        bindParams(pageQuery, effective, q, from, to, fetchedFrom, fetchedTo, c, qTsq);
         if (c != null) {
             if (ranked && c.effectiveSize() != null) {
                 pageQuery.setParameter("cs", c.effectiveSize());
@@ -345,13 +360,17 @@ public class ItemQueryService {
     }
 
     private void bindParams(Query q, java.util.List<Long> sources, String text, Instant from, Instant to,
-                            Instant fetchedFrom, Instant fetchedTo, Cursor cursor) {
+                            Instant fetchedFrom, Instant fetchedTo, Cursor cursor, String qTsq) {
         if (sources != null && !sources.isEmpty()) {
             q.setParameter("sources", sources);
         }
         if (text != null && !text.isBlank()) {
             q.setParameter("q", text);
             q.setParameter("searchLanguage", itemsConfig.getSearchLanguage());
+            if (qTsq != null) {
+                q.setParameter("qTsq", qTsq);
+                q.setParameter("qLike", "%" + text.trim().replace("%", "").replace("_", "") + "%");
+            }
         }
         if (from != null) {
             q.setParameter("from", java.sql.Timestamp.from(from));

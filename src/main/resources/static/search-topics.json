@@ -1,0 +1,8 @@
+{
+  "sports": ["hockey", "nhl", "football", "nfl", "soccer", "fifa", "baseball", "mlb", "basketball", "nba", "tennis", "golf", "olympics", "boxing", "ufc", "racing", "curling"],
+  "weather": ["storm", "snow", "snowfall", "rain", "rainfall", "hurricane", "tornado", "flood", "flooding", "heatwave", "blizzard", "forecast", "wildfire", "thunderstorm"],
+  "hockey": ["nhl", "senators", "leafs", "canadiens", "habs", "puck", "stanley"],
+  "markets": ["stocks", "shares", "nasdaq", "dow", "tsx", "earnings", "investors", "trading", "futures", "commodities"],
+  "politics": ["parliament", "election", "senate", "congress", "minister", "government", "legislature", "campaign"],
+  "technology": ["tech", "software", "semiconductor", "chips", "smartphone", "cybersecurity", "gadgets"]
+}

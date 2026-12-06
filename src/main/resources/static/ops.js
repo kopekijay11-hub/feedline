@@ -626,11 +626,11 @@
     const size = ui.filterSize.value.trim();
     if (state.selectedSourceIds.size) params.set('sources', [...state.selectedSourceIds].join(','));
     if (q) params.set('q', q);
-    if (from) params.set('fetchedFrom', from);
-    if (to) params.set('fetchedTo', to);
+    if (from && !q) params.set('fetchedFrom', from);
+    if (to && !q) params.set('fetchedTo', to);
     if (size) params.set('size', size);
     if (cursor) params.set('cursor', cursor);
-    if (q || state.topStories) params.set('sort', 'top');
+    if (state.topStories) params.set('sort', 'top');
     return params;
   }
 
