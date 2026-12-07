@@ -4,7 +4,7 @@
 
 - BASE: b922efa verified / moved (state tip)
 - CODE SHA: 20f7650c26e1095c58c083aea761beb256e4dff0
-- REPORT SHA: 560adce12f5ea578d0a5221e44638421b8c3ceb1 (parent = code SHA)
+- REPORT SHA: this commit (parent = 20f7650c26e1095c58c083aea761beb256e4dff0; one-line correction of the REPORT SHA line — extraction evidence and verdicts unchanged)
 - VERIFY: 300 run, 0 failures, 0 errors, SpotBugs 0 — BUILD SUCCESS
 - VOCABULARY: 39 canonical symbols from /home/joshua/orbitalgo/config/symbols.json (sha 92f279cf895b45e3f85e48cccd234e07760967f36f55a42e8bc5ec0d4363aaec)
 - ALIASES: 128 forms across 39 symbols; 0 ambiguous forms excluded
