@@ -48,6 +48,7 @@ public class ItemIngestService {
     private final TransactionTemplate txTemplate;
     private FeedlineMetrics metrics;
     private InstrumentExtractionService instrumentExtraction;
+    private EventTypeClassificationService eventTypeClassification;
 
     @Autowired
     public ItemIngestService(FeedNormalizer normalizer, ItemRepository items, FeedSourceRepository feedSources,
@@ -89,6 +90,12 @@ public class ItemIngestService {
         this.instrumentExtraction = service;
     }
 
+    @Autowired(required = false)
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Spring injection")
+    public void setEventTypeClassificationService(EventTypeClassificationService service) {
+        this.eventTypeClassification = service;
+    }
+
     public ItemIngestResult ingest(FeedSource source, SyndEntry entry, Instant fetchedAt) {
         String guid;
         try {
@@ -110,6 +117,10 @@ public class ItemIngestService {
                 if (instrumentExtraction != null) {
                     item.setExtractedInstruments(String.join(",", instrumentExtraction.extract(item.getTitle(), item.getSummary())));
                     item.setExtractionVersion(InstrumentExtractionService.VERSION);
+                }
+                if (eventTypeClassification != null) {
+                    item.setEventType(eventTypeClassification.classify(item.getTitle(), item.getSummary()));
+                    item.setEventTypeVersion(EventTypeClassificationService.VERSION);
                 }
                 items.saveAndFlush(item);
                 if (outboxEnabled) {

@@ -192,6 +192,9 @@ public class ClusterBankService {
                 + itemIds.stream().map(String::valueOf).collect(Collectors.joining(","))
                 + "|"
                 + ms.stream().map(m -> m.getItemId() + ":" + instrumentsCsvOf(items.findById(m.getItemId()).orElse(null)))
+                        .collect(Collectors.joining(";"))
+                + "|"
+                + ms.stream().map(m -> m.getItemId() + ":" + eventTypeOf(items.findById(m.getItemId()).orElse(null)))
                         .collect(Collectors.joining(";"));
         String hash = sha256(canonical);
         Optional<ClusterBankVersion> latest = bank.findTopByClusterIdOrderByBankedAtDesc(c.getId());
@@ -209,6 +212,7 @@ public class ClusterBankService {
         payload.put("sources", sortedSourceNames(ms));
         payload.put("categories", sortedCategories(ms));
         payload.put("instruments", sortedInstruments(ms));
+        payload.put("eventTypes", sortedEventTypes(ms));
         payload.put("members", memberMaps(ms, tagsByUrl));
         String json = objectMapper.writeValueAsString(payload);
         ClusterBankVersion row = new ClusterBankVersion();
@@ -239,6 +243,13 @@ public class ClusterBankService {
             return List.of();
         }
         return parseInstrumentsCsv(item.getExtractedInstruments());
+    }
+
+    static String eventTypeOf(Item item) {
+        if (item == null || item.getEventType() == null) {
+            return "";
+        }
+        return item.getEventType();
     }
 
     static List<String> parseInstrumentsCsv(String csv) {
@@ -300,6 +311,18 @@ public class ClusterBankService {
         return new ArrayList<>(out);
     }
 
+    private List<String> sortedEventTypes(List<StoryClusterMember> ms) {
+        TreeSet<String> out = new TreeSet<>();
+        for (StoryClusterMember m : ms) {
+            Item it = items.findById(m.getItemId()).orElse(null);
+            String et = eventTypeOf(it);
+            if (et != null && !et.isEmpty()) {
+                out.add(et);
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
     private List<Map<String, Object>> memberMaps(List<StoryClusterMember> ms,
                                                  Map<String, List<String>> tagsByUrl) {
         List<Map<String, Object>> out = new ArrayList<>();
@@ -315,6 +338,7 @@ public class ClusterBankService {
             String url = source == null ? null : source.getUrl();
             mm.put("tags", url == null ? List.of() : tagsByUrl.getOrDefault(url, List.of()));
             mm.put("instruments", instrumentsListOf(it));
+            mm.put("eventType", eventTypeOf(it));
             mm.put("publishedAt", iso(it == null ? null : it.getPublishedAt()));
             mm.put("fetchedAt", iso(it == null ? null : it.getFetchedAt()));
             mm.put("matchedRule", m.getMatchedRule());

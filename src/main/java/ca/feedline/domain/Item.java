@@ -57,6 +57,12 @@ public class Item {
     @Column(name = "extraction_version", nullable = false)
     private int extractionVersion = 0;
 
+    @Column(name = "event_type", nullable = false, length = 64)
+    private String eventType = "";
+
+    @Column(name = "event_type_version", nullable = false)
+    private int eventTypeVersion = 0;
+
     public Item() {
     }
 
@@ -149,5 +155,21 @@ public class Item {
 
     public void setExtractionVersion(int extractionVersion) {
         this.extractionVersion = extractionVersion;
+    }
+
+    public String getEventType() {
+        return eventType;
+    }
+
+    public void setEventType(String eventType) {
+        this.eventType = eventType;
+    }
+
+    public int getEventTypeVersion() {
+        return eventTypeVersion;
+    }
+
+    public void setEventTypeVersion(int eventTypeVersion) {
+        this.eventTypeVersion = eventTypeVersion;
     }
 }
