@@ -84,7 +84,7 @@ Verdict: **REJECT (STALE; obvious /feed is WRONG_CONTENT; API RSS not HTML-disco
 ## Verdict lines (required)
 
 BASE: 4d8de57 verified / moved (state tip)
-REPORT SHA: a3e5d6c5558819dfbf2bcfde595d8819029b582d (parent = base 4d8de57; no code commit this job)
+REPORT SHA: this commit (parent = e6bf12e4; one-line correction of the REPORT SHA line — survey evidence and verdicts unchanged)
 RBNZ: REJECT — official feed found (`/feeds/news`, 200+RSS, robots allows) but STALE (newest 2026-11-25, 12d old > 7d daily gate) and FLAGGED volume (200 items/poll); no turnover in 30m.
 SEC EDGAR: REJECT — EDGAR current-filings atom endpoint 403 to production UA; robots.txt 403/unreadable (fail-closed BLOCKED); /about/rss-feeds discovery page 403; no UA/header/registration changes attempted.
 FXEMPIRE: REJECT — `/feed` is WRONG_CONTENT (301->gzip HTML, sniff fail); only valid RSS (`/api/v1/en/articles/rss/news`, path-probed, not HTML-linked) is STALE (newest 2026-11-16, 21d old > 7d) with no 30m turnover.
