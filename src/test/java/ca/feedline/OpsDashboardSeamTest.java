@@ -239,4 +239,14 @@ class OpsDashboardSeamTest {
         assertThat(js).contains("if (to && !q) params.set('fetchedTo', to);");
         assertThat(js).contains("if (q || state.topStories) params.set('sort', 'top');");
     }
+
+    @Test
+    void dashboardTimesUseEastern() throws Exception {
+        String js = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(js).contains("America/Toronto");
+        assertThat(js).doesNotContain("replace('Z', ' UTC')");
+    }
 }
