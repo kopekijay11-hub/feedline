@@ -229,3 +229,22 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-width: 2px;
 .ss-tile[data-state="bad"] .ss-value { color: var(--bad); }
 #view-ops-btn.has-alerts { border-color: var(--accent); color: var(--accent); }
 #ops-alert-count { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 11px; font-weight: 700; }
+
+.officials-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.official-card {
+  position: relative; display: flex; flex-direction: column; gap: 6px;
+  background: linear-gradient(180deg, rgba(18,27,36,0.98), rgba(15,22,30,0.98));
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 14px;
+}
+.official-card[data-state="warn"] { border-color: rgba(255,191,71,0.35); }
+.official-name { margin: 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.official-title { color: var(--accent); text-decoration: none; font-size: 13px; line-height: 1.35; }
+.official-title:hover { text-decoration: underline; }
+.official-age { margin: 0; }
+.official-badge {
+  display: none; align-self: flex-start; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+  border: 1px solid var(--warn); color: #2a1d00; background: var(--warn);
+}
+.official-card[data-state="warn"] .official-badge { display: inline-flex; align-items: center; }
