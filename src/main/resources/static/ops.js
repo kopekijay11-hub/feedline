@@ -93,11 +93,22 @@
       .replace(/'/g, '&#39;');
   }
 
+  const OPERATOR_TIME_ZONE = 'America/Toronto';
+  const easternFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: OPERATOR_TIME_ZONE,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false, timeZoneName: 'short'
+  });
+  function fmtEastern(d) {
+    return easternFmt.format(d).replace(',', '');
+  }
+
   function fmtTime(value) {
     if (!value) return '<span class="muted">—</span>';
     const d = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(d.getTime())) return `<span class="mono">${esc(value)}</span>`;
-    return `<span class="mono" title="${esc(value instanceof Date ? value.toISOString() : value)}">${esc(d.toISOString().replace('T', ' ').replace('Z', ' UTC'))}</span>`;
+    return `<span class="mono" title="${esc(value instanceof Date ? value.toISOString() : value)}">${esc(fmtEastern(d))}</span>`;
   }
 
   function fmtNumber(value) {
@@ -111,7 +122,7 @@
   function fmtClock(d) {
     if (!d) return '';
     const dt = d instanceof Date ? d : new Date(d);
-    return dt.toISOString().replace('T', ' ').replace('Z', ' UTC');
+    return fmtEastern(dt);
   }
 
   function showError(target, err) {
@@ -410,7 +421,7 @@
 
   async function loadHealth(auto = false) {
     if (!auto) setPanelState('health', 'loading', 'Loading…');
-    ui.healthUpdated.textContent = `Refreshing… ${nowIso().replace('T', ' ').replace('Z', ' UTC')}`;
+    ui.healthUpdated.textContent = `Refreshing… ${fmtEastern(new Date())}`;
     const results = await Promise.allSettled([loadActuator(), loadOutboxStats(), loadSources()]);
     const failed = results.some(r => r.status === 'rejected');
     updateOverallStatus();
