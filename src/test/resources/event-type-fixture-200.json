@@ -1,0 +1,1402 @@
+[
+  {
+    "id": 16349,
+    "source": "Bank of Canada Press Releases",
+    "title": "Bank of Canada announces finalists for the twelfth annual Governor’s Challenge",
+    "summary": "The Bank of Canada has announced the five finalist teams in the 2026-27 edition of The Governor’s Challenge, a competition where university students simulate the role of advisor to the Bank’s Governing Council.",
+    "expected": ""
+  },
+  {
+    "id": 144,
+    "source": "Bank of Canada Press Releases",
+    "title": "Bank of Canada publishes report on  monetary policy framework consultations",
+    "summary": "The Bank of Canada today published a report summarizing the feedback it received from stakeholders and the Canadian public during consultations on its monetary policy framework.",
+    "expected": ""
+  },
+  {
+    "id": 143,
+    "source": "Bank of Canada Press Releases",
+    "title": "Bank of Canada maintains the policy rate at 2¼%",
+    "summary": "The Bank of Canada today held its target for the overnight rate at 2.25%, with the Bank Rate at 2.5% and the deposit rate at 2.20%.",
+    "expected": "RATE_DECISION"
+  },
+  {
+    "id": 141,
+    "source": "Bank of Canada Press Releases",
+    "title": "G7 2026 Cross-Border Coordination Exercise (CBCE)",
+    "summary": "The G7 Cyber Expert Group (CEG) successfully concluded its 2026 Cross-border coordination exercise (CBCE) on May 18, 2026. This exercise demonstrates the Group’s ongoing commitment to strengthening cyber resilience across the G7 financial sector.",
+    "expected": ""
+  },
+  {
+    "id": 139,
+    "source": "Bank of Canada Press Releases",
+    "title": "Bank of Canada unveils new vertical $20 bank note",
+    "summary": "Her Excellency the Right Honourable Louise Arbour, Governor General of Canada, and the Honourable Wayne Long, Secretary of State (Canada Revenue Agency and Financial Institutions), joined Bank of Canada Governor Tiff Macklem today at an event to unveil Canada’s new vertical $20 bank note featuring a portrait of His Majesty King Charles III.",
+    "expected": ""
+  },
+  {
+    "id": 138,
+    "source": "Bank of Canada Press Releases",
+    "title": "Bank of Canada Board launches process to fill external Deputy Governor position",
+    "summary": "The Board of Directors of the Bank of Canada has initiated a recruitment process to fill the external Deputy Governor position left vacant by the appointment of Nicolas Vincent as a full-time Deputy Governor.",
+    "expected": ""
+  },
+  {
+    "id": 137,
+    "source": "Bank of Canada Press Releases",
+    "title": "Bank of Canada raises the policy rate by 25 basis points to 2½%",
+    "summary": "The Bank of Canada today increased its target for the overnight rate by 25 basis points to 2.5%, with the Bank Rate at 2.75% and the deposit rate at 2.45%.",
+    "expected": "RATE_DECISION"
+  },
+  {
+    "id": 136,
+    "source": "Bank of Canada Press Releases",
+    "title": "Joint Statement of the Government of Canada and the Bank of Canada on the Renewal of the Monetary Policy Framework",
+    "summary": "The Government and the Bank agree that monetary policy must work to promote the economic and financial well-being of Canadians. We also agree that the best way monetary policy can do this is by keeping inflation low, stable and predictable, thereby protecting Canadians from large increases in the cost of living.",
+    "expected": ""
+  },
+  {
+    "id": 135,
+    "source": "Bank of Canada Press Releases",
+    "title": "Bank of Canada Governor Tiff Macklem to step down in June 2027",
+    "summary": "The Board of Directors of the Bank of Canada announced today that Governor Tiff Macklem has informed them that he will not seek a second term as Governor when his seven-year term expires on June 2, 2027.",
+    "expected": ""
+  },
+  {
+    "id": 27063,
+    "source": "Bank of England News",
+    "title": "FCA and Bank of England set out path to tranform UK wholesale markets through tokenisation",
+    "summary": "FCA and Bank of England set out path to tranform UK wholesale markets through tokenisation",
+    "expected": ""
+  },
+  {
+    "id": 19361,
+    "source": "Bank of England News",
+    "title": "Nathanaël Benjamin reappointed to the Financial Policy Committee",
+    "summary": "Nathanaël Benjamin has been reappointed to the Financial Policy Committee (FPC), by the Governor, after consultation with the Chancellor.",
+    "expected": ""
+  },
+  {
+    "id": 16602,
+    "source": "Bank of England News",
+    "title": "Daniel E. Pinto appointed to the Bank of England’s Financial Policy Committee",
+    "summary": "Daniel E. Pinto has been appointed as an external member of the Financial Policy Committee.",
+    "expected": ""
+  },
+  {
+    "id": 16601,
+    "source": "Bank of England News",
+    "title": "Regulators implement growth-friendly securitisation reforms",
+    "summary": "The Prudential Regulation Authority and Financial Conduct Authority have today published revised rules designed to support securitisation’s contribution to economic growth.",
+    "expected": ""
+  },
+  {
+    "id": 16600,
+    "source": "Bank of England News",
+    "title": "Statistical Notice 2026/09 - Update to the classification of accounts guide",
+    "summary": "Statistical Notices update the definitions and guidance contained in the Banking Statistics Yellow Folder",
+    "expected": ""
+  },
+  {
+    "id": 16599,
+    "source": "Bank of England News",
+    "title": "Bank of England statement: Bank Sepah International Plc",
+    "summary": "Statement from the Bank of England on Bank Sepah International Plc",
+    "expected": ""
+  },
+  {
+    "id": 16598,
+    "source": "Bank of England News",
+    "title": "Statistical Notice 2026/10 - Confidentiality Permission Review 2027",
+    "summary": "Statistical Notices update the definitions and guidance contained in the Banking Statistics Yellow Folder",
+    "expected": ""
+  },
+  {
+    "id": 14428,
+    "source": "Bank of England News",
+    "title": "Payments systems Memorandum of Understanding",
+    "summary": "Bank of England, PRA, FCA and PSR review Memorandum of Understanding in relation to payment systems in the UK",
+    "expected": ""
+  },
+  {
+    "id": 14294,
+    "source": "Bank of England News",
+    "title": "Statistical Notice 2026/09 - Update to the classification of accounts guide",
+    "summary": "Statistical Notices update the definitions and guidance contained in the Banking Statistics Yellow Folder",
+    "expected": ""
+  },
+  {
+    "id": 26196,
+    "source": "Bank of Japan News",
+    "title": "Market Operations by the Bank of Japan (Nov.)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 26195,
+    "source": "Bank of Japan News",
+    "title": "Bank of Japan's Transactions with the Government (Nov.)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 26194,
+    "source": "Bank of Japan News",
+    "title": "Monetary Base and the Bank of Japan's Transactions (Nov.)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 26071,
+    "source": "Bank of Japan News",
+    "title": "Market Operations by the Bank of Japan (Nov.)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 26070,
+    "source": "Bank of Japan News",
+    "title": "Bank of Japan's Transactions with the Government (Nov.)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 26069,
+    "source": "Bank of Japan News",
+    "title": "Monetary Base and the Bank of Japan's Transactions (Nov.)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 18745,
+    "source": "Bank of Japan News",
+    "title": "(Research Paper) Households' Inflation Expectations Formation: the Role of Perceived Inflation and Inflation Experience",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 18405,
+    "source": "Bank of Japan News",
+    "title": "(Research Paper) Households' Inflation Expectations Formation: the Role of Perceived Inflation and Inflation Experience",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 17163,
+    "source": "Bank of Japan News",
+    "title": "Renewal of Bilateral Swap Arrangement between Japan and Korea",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29481,
+    "source": "Benzinga",
+    "title": "Bath & Body Works Stock Slides as Analyst Cuts Earnings Forecast",
+    "summary": "Bath & Body Works, Inc. (NYSE:BBWI) stock is trading lower on Monday after JPMorgan downgraded the stock citing certain warning signs for the retailer and lowered its estimates.    JPMorgan analyst Matthew Boss downgraded the stock to Underweight from Neutral and lowered his price target from $23 to $16.          • Bath & Body Works stock is among today’s weakest performers. Why is BBWI stock dropping?    JPMorgan Turns Cautious On Fiscal 2027 Outlook    JPMorgan flagged three promotional warning signs identified through the firm’s proprietary tracker, suggesting limited upside to fourth-quart",
+    "expected": ""
+  },
+  {
+    "id": 29452,
+    "source": "Benzinga",
+    "title": "Dogecoin, Shiba Inu Must Get 'Wiped Out' for a Bitcoin Bottom, Bloomberg Analyst Says",
+    "summary": "Driven by AI-driven security fears, Bitcoin (CRYPTO: BTC) is undergoing a historic drawdown, yet macro investor Jordi Visser says it could recover sharply once uncertainty subsides and monetary policy shifts.    Bloomberg Intelligence strategist Mike McGlone, however, maintains a bearish outlook, arguing that elevated interest rates and deteriorating market trends signal further downside across risk assets.    He believes Bitcoin may not establish a durable bottom until speculative cryptocurrencies, including Dogecoin (CRYPTO: DOGE) and Shiba Inu (CRYPTO: SHIB), undergo further significant dec",
+    "expected": ""
+  },
+  {
+    "id": 29428,
+    "source": "Benzinga",
+    "title": "Michael Burry Favors Microsoft Over Nvidia, Palantir: What AI ETF Investors Should Know",
+    "summary": "Michael Burry is drawing a sharp distinction between some of Wall Street’s biggest artificial intelligence winners, ranking Microsoft Corp (NASDAQ:MSFT) near the top of his latest 60-stock valuation list while placing Nvidia Corp (NASDAQ:NVDA) and Palantir Technologies (NASDAQ:PLTR) much lower.    In a December 3 post on his Cassandra Unchained newsletter, the investor ranked Microsoft second among 60 companies, compared with Nvidia at 44th and Palantir at 55th. Deckers Outdoor (NYSE:DECK) topped the ranking.    Burry’s framework considers stock prices relative to his IV15 benchmark, competiti",
+    "expected": ""
+  },
+  {
+    "id": 29405,
+    "source": "Benzinga",
+    "title": "New York Times Makes $330 Million Hollywood Play With Letterboxd Acquisition",
+    "summary": "The New York Times Company (NYSE:NYT) announced Monday that it agreed to acquire global film-focused social networking platform Letterboxd for $330 million in cash, expanding its digital lifestyle portfolio beyond traditional journalism.    The acquisition caps a competitive sales process that drew interest from Hollywood players, including A24, Sony Group Corp. (NYSE:SONY) and Netflix Inc. (NASDAQ:NFLX), TheWrap reported.    As of Sept. 30, The New York Times held $1.26 billion in cash and marketable securities.    New York Times Expands Into Entertainment    The Times will acquire Letterboxd",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 29287,
+    "source": "Benzinga",
+    "title": "Why Is DocuSign Stock Surging Monday?",
+    "summary": "DocuSign Inc. (NASDAQ:DOCU) stock rose Monday, extending gains after last week’s better-than-expected third-quarter earnings, raised full-year outlook and growing adoption of its artificial intelligence-powered Intelligent Agreement Management (IAM) platform.    The stock bucked a broader market sell-off, with the Nasdaq down 1.91% and the S&P 500 falling 1.18%. Technology was the worst-performing sector, declining 2.80%.    AI Adoption Fuels Growth    DocuSign’s fiscal 2027 third-quarter revenue rose 9.6% year over year to $896 million, while earnings also exceeded Wall Street expectations.",
+    "expected": ""
+  },
+  {
+    "id": 29222,
+    "source": "Benzinga",
+    "title": "Galaxy: Bitcoin Panic 'Overdone,' Bear Market Is 'Mild' and 'Shallow'",
+    "summary": "Bitcoin’s (CRYPTO: BTC) current bear market is the shallowest in nominal terms but the deepest when adjusted for volatility, according to Galaxy Digital Research.    Galaxy’s Head Of Research Alex Thorn noted that Bitcoin’s 66% decline from its October 2025 peak represents its smallest bear market drawdown in history.    However, Bitcoin’s declining volatility makes the current downturn more severe than previous cycles when adjusted for risk.    Bitcoin’s annual volatility leading into its market peak has progressively declined from 167% in 2011 to 44% in 2025.    When adjusted for volatility,",
+    "expected": ""
+  },
+  {
+    "id": 29183,
+    "source": "Benzinga",
+    "title": "Ameresco Partners With Kodiak Electric on $15 Million Coast Guard Upgrade",
+    "summary": "Ameresco Inc. (NYSE:AMRC) announced Monday a partnership with Kodiak Electric Association (KEA) to deliver more than $15 million in infrastructure upgrades at U.S. Coast Guard Base Kodiak in Alaska.    The project aims to improve energy efficiency, strengthen operational readiness and address aging infrastructure at the Coast Guard’s largest military installation.    Infrastructure Modernization    Defense Logistics Agency Energy awarded the Utility Energy Service Contract on behalf of the U.S. Coast Guard on Sept. 30.    The base supports approximately 1,100 military personnel. It also serves",
+    "expected": ""
+  },
+  {
+    "id": 29149,
+    "source": "Benzinga",
+    "title": "Tesla Tumbles 10.7% as SpaceX Merger Talks End, Nvidia Slides Again: Stock Market Today",
+    "summary": "Wall Street fell Monday as Tesla Inc. (NASDAQ:TSLA) suffered its steepest one-day drop since July after ending merger talks with SpaceX, while Nvidia Corp. (NASDAQ:NVDA) extended its slide. Together, the two stocks erased about $370 billion in market value by midday.    The trigger came in a regulatory filing: Tesla and Space Exploration Technologies Corp. (NASDAQ:SPCX) said they terminated discussions and dissolved the special committees exploring a combination after failing to agree on valuation.     “In our view, this is a shocker: the deal that would have merged Musk’s ecosystem fell throu",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 29125,
+    "source": "Benzinga",
+    "title": "Verizon Fires Up Broadband Battle With Two Deals Worth $8 Billion",
+    "summary": "Verizon Communications Inc. (NYSE:VZ) announced Monday two acquisitions worth a combined $8 billion to expand its fiber broadband network and strengthen its wireless capacity across the U.S.    The telecommunications giant agreed to acquire fiber broadband provider Fidium for approximately $6.5 billion. It also agreed to purchase wireless spectrum licenses from Array Digital Infrastructure Inc. (NYSE:AD) for $1.5 billion.    The deals will help Verizon expand its broadband coverage, improve network speeds and meet growing demand for integrated fiber and wireless services.    As of Sept. 30, 20",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 29543,
+    "source": "Bloomberg Markets",
+    "title": "BofA Says Buy Dollar Dips as FX Positioning Remains Light",
+    "summary": "Bank of America Corp. strategists recommend buying dollar dips as investors remain reluctant to bet on further gains in the world’s reserve currency.",
+    "expected": ""
+  },
+  {
+    "id": 29513,
+    "source": "Bloomberg Markets",
+    "title": "Waltz a 'Really Good Hire' As Press Secretary, Says Mulvaney",
+    "summary": "Mick Mulvaney, a former acting White House chief of staff and congressman, talked about the government funding deadline and the Nvidia controversy. Mulvaney also came out in favor of President Trump's decision tap UN Ambassador Mike Waltz to take over the podium as the next White House Press Secretary. Mulvaney called Waltz a 'really good hire' and said that Waltz will also likely be called upon for his national security background as the President turns his focus overseas in his final 2 years in office.  (Source: Bloomberg)",
+    "expected": ""
+  },
+  {
+    "id": 29487,
+    "source": "Bloomberg Markets",
+    "title": "Schumer Lays Out Lofty Aims for Dems Ahead of 2028 Retirement",
+    "summary": "Jim Kessler, the former legislative & policy director for Senator Chuck Schumer, said that Schumer should feel 'mission accomplished' as the longtime Democratic leader announced Sunday that he would not be seeking reelection in 2028. Kessler said that Schumer's legacy will be one of a 'legislative giant' and that if voters elect a Democrat to the White House in 2026, Schumer will have set that leader up to be very successful. Kessler,  who is the executive vice president for policy at Third Way, also weighed in on the debate over Congresswoman Alexandria Ocasio-Cortez's next move and said that",
+    "expected": ""
+  },
+  {
+    "id": 29438,
+    "source": "Bloomberg Markets",
+    "title": "Florida Pension Cuts Stock Holdings on AI Concentration Risk",
+    "summary": "Florida’s $233 billion public pension fund cut its global stock holdings by 2% amid concerns that its investments were too heavily concentrated in companies tied to artificial intelligence.",
+    "expected": ""
+  },
+  {
+    "id": 29247,
+    "source": "Bloomberg Markets",
+    "title": "AI Worries Continue, Tesla and SpaceX Call Off Merger Talks",
+    "summary": "Jonathan Ferro, Lisa Abramowicz and Annmarie Hordern speak daily with leaders and decision makers from Wall Street to Washington and beyond. No other program better positions investors and executives for the trading day than \"Bloomberg Surveillance.\" (Source: Bloomberg)",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 29246,
+    "source": "Bloomberg Markets",
+    "title": "Deuda de la IA presiona tasas hipotecarias y bonos de EE.UU.",
+    "summary": "¿Puede la fiebre de la IA encarecer las hipotecas? La avalancha de bonos corporativos compite por el dinero de los inversionistas y amenaza con elevar los costos de financiamiento en EE.UU.",
+    "expected": ""
+  },
+  {
+    "id": 29215,
+    "source": "Bloomberg Markets",
+    "title": "Lilly Plans Up to $30 Billion Buyback as Obesity Drug Sales Soar",
+    "summary": "Eli Lilly & Co. will buy back as much as $30 billion in common stock as the drugmaker returns some of its windfall from obesity drugs to investors.",
+    "expected": ""
+  },
+  {
+    "id": 29213,
+    "source": "Bloomberg Markets",
+    "title": "Lilly’s Next Obesity Shot Outperformed Blockbuster Zepbound",
+    "summary": "Eli Lilly & Co.’s experimental obesity drug helped patients lose more weight than its blockbuster shot Zepbound in a head-to-head study, raising the bar for what the next generation of weight-loss medicines can achieve. Bloomberg's  Madison Muller joins to discuss. (Source: Bloomberg)",
+    "expected": ""
+  },
+  {
+    "id": 29179,
+    "source": "Bloomberg Markets",
+    "title": "BI's 50 Global Stocks Facing Major Turning Points in 2027",
+    "summary": "Analysts at Bloomberg Intelligence track thousands of companies in industries ranging from mining and medicine to consulting, construction and cars. Here are 50 they’ve identified as worth watching carefully in the year ahead, for better or worse. Bloomberg's Tim Craighead joins to discuss. (Source: Bloomberg)",
+    "expected": ""
+  },
+  {
+    "id": 29580,
+    "source": "CNBC Top News",
+    "title": "Bitcoin is bottoming. Here's how Mike Khouw is playing it",
+    "summary": "Bitcoin is showing signs of bottoming based on previous drawdowns",
+    "expected": ""
+  },
+  {
+    "id": 29572,
+    "source": "CNBC Top News",
+    "title": "Eli Lilly makes its case for growth beyond obesity as cyclical fears hit AI stocks",
+    "summary": "Every weekday, the Investing Club releases the Homestretch; an actionable afternoon update just in time for the last hour of trading.",
+    "expected": ""
+  },
+  {
+    "id": 29455,
+    "source": "CNBC Top News",
+    "title": "Vance says Jensen Huang hearing shows Congress should strengthen export controls",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29345,
+    "source": "CNBC Top News",
+    "title": "Kalshi traders caught holding ‘worthless’ Tesla-SpaceX merger tickets after deal talks fail",
+    "summary": "Kalshi traders placed a 55% chance that a merger between SpaceX and Tesla will happen before 2028 despite SEC filings showing such talks have terminated.",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 29284,
+    "source": "CNBC Top News",
+    "title": "Micron has become a battleground stock. Here's what's dividing bulls and bears",
+    "summary": "Opposing analyst notes on Micron underscore Wall Street's deep divide over the staying power of the AI-fueled memory boom.",
+    "expected": ""
+  },
+  {
+    "id": 29273,
+    "source": "CNBC Top News",
+    "title": "Kalshi wants the Supreme Court to punt on sports prediction markets case",
+    "summary": "The event contract platform said in a brief on Monday that lower courts need to reconsider previous decisions based on new rules from regulators.",
+    "expected": ""
+  },
+  {
+    "id": 29241,
+    "source": "CNBC Top News",
+    "title": "AMD is under scrutiny over China, but analysts say it’s not another Nvidia",
+    "summary": "AMD faces questions over revenue from China, as Nvidia CEO Jensen Huang's testimony shines light on the complicated chip supply chain.",
+    "expected": ""
+  },
+  {
+    "id": 29108,
+    "source": "CNBC Top News",
+    "title": "What's working and not working in this market, and what we're doing about it",
+    "summary": "The Investing Club holds its \"Morning Meeting\" every weekday at 10:20 a.m. ET.",
+    "expected": ""
+  },
+  {
+    "id": 29040,
+    "source": "CNBC Top News",
+    "title": "Eli Lilly unveils early data for monthly obesity drug, targets quarterly dosing for multiple treatments",
+    "summary": "Lilly CEO David Ricks will speak to CNBC after the event ends on Monday.",
+    "expected": ""
+  },
+  {
+    "id": 19579,
+    "source": "ECB Press Releases",
+    "title": "Philip R. Lane: The next decade of the EU’s economic governance framework: the role of independent fiscal institutions (IFIs)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 18598,
+    "source": "ECB Press Releases",
+    "title": "Boris Vujčić: The AI opportunity for the euro area and the ECB",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 15666,
+    "source": "ECB Press Releases",
+    "title": "ECB Consumer Expectations Survey results – October 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 15665,
+    "source": "ECB Press Releases",
+    "title": "Decisions taken by the Governing Council of the ECB (in addition to decisions setting interest rates)",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 15660,
+    "source": "ECB Press Releases",
+    "title": "Christine Lagarde: Why financial literacy matters for Europe’s future",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 15659,
+    "source": "ECB Press Releases",
+    "title": "ECB publishes new digital euro progress report",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 15658,
+    "source": "ECB Press Releases",
+    "title": "Philip R. Lane: The euro yield curve: 2026 versus 2019",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 15657,
+    "source": "ECB Press Releases",
+    "title": "Philip R. Lane: Interview with Die Zeit",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 15656,
+    "source": "ECB Press Releases",
+    "title": "Boris Vujčić: Effective macroprudential policy in an uncertain world",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29564,
+    "source": "FXStreet News",
+    "title": "Trailing vs. end-of-day drawdown: Why the same Gold trade can breach one limit and pass the other",
+    "summary": "Two traders take the same gold trade on two evaluation accounts. Both accounts have a $2,000 trailing drawdown limit. By the close, one account is still open and the other has been closed for a rule breach. Neither trader broke a rule on purpose.",
+    "expected": ""
+  },
+  {
+    "id": 29563,
+    "source": "FXStreet News",
+    "title": "A golden rule for France’s budget: Why (and how)?",
+    "summary": "With its public debt set to reach 120% of GDP in 2026, France faces a major challenge with regard to its fiscal credibility.",
+    "expected": ""
+  },
+  {
+    "id": 29562,
+    "source": "FXStreet News",
+    "title": "Ethereum Price Forecast: BitMine buys despite quantum computing-driven sell-off",
+    "summary": "Ethereum (ETH) treasury firm BitMine Immersion Technologies (BMNR) continued buying the top altcoin last week despite the heavy crypto market decline sparked by quantum fears.",
+    "expected": ""
+  },
+  {
+    "id": 29561,
+    "source": "FXStreet News",
+    "title": "Silver Price Forecast: Bears retake control, $45.00 support in play",
+    "summary": "Silver price edges lower by 2.70% after posting gains for four consecutive days, as the precious metals segment is on the back foot even though the US Dollar and US Treasury yields edge lower.",
+    "expected": ""
+  },
+  {
+    "id": 29387,
+    "source": "FXStreet News",
+    "title": "Japanese Yen finds support ahead of Japan’s wage and GDP data",
+    "summary": "USD/JPY drifts lower on Monday as the US Dollar (USD) loses momentum following its recent rally, while lingering intervention risks also lend support to the Japanese Yen (JPY).",
+    "expected": ""
+  },
+  {
+    "id": 29386,
+    "source": "FXStreet News",
+    "title": "Experts agree: BoC set for another hike as Canadian Dollar awaits guidance",
+    "summary": "The Canadian Dollar (CAD) gives up its earlier gains against the US Dollar (USD) on Monday, with USD/CAD trading around 1.4254, up 0.13% on the day.",
+    "expected": ""
+  },
+  {
+    "id": 29385,
+    "source": "FXStreet News",
+    "title": "Gold price surrenders $3,800 as Fed decision, US CPI lurk",
+    "summary": "Gold (XAU/USD) price snaps three days of gains on Monday, dropping nearly 0.80% even though last week’s jobs report was softer than expected, while growing expectations that the Federal Reserve (Fed) will increase interest rates capped bullion’s rise.",
+    "expected": ""
+  },
+  {
+    "id": 29187,
+    "source": "FXStreet News",
+    "title": "Bitcoin rebounds 1.87% to $47,298 as 95% Fed rate hike odds trigger cross-asset divergence",
+    "summary": "Global financial markets are entering the final 48 hours before the Federal Reserve’s December 8–9 policy meeting in a state of sharp cross-asset divergence.",
+    "expected": ""
+  },
+  {
+    "id": 29184,
+    "source": "FXStreet News",
+    "title": "Canadian Dollar loses ground as twin rate hikes loom",
+    "summary": "USD/CAD rises by 0.22% on Monday, trading around 1.4250 at the time of writing. The Canadian Dollar (CAD) remains under pressure against the US Dollar (USD) as investors brace for a pivotal week for monetary policy outlooks in Canada and the United States (US).",
+    "expected": ""
+  },
+  {
+    "id": 21390,
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board announces approval of application by First Bancorp",
+    "summary": "Federal Reserve Board announces approval of application by First Bancorp",
+    "expected": ""
+  },
+  {
+    "id": 15367,
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastructure",
+    "summary": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastructure",
+    "expected": ""
+  },
+  {
+    "id": 11002,
+    "source": "Federal Reserve Press Releases",
+    "title": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+    "summary": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+    "expected": ""
+  },
+  {
+    "id": 11001,
+    "source": "Federal Reserve Press Releases",
+    "title": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+    "summary": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+    "expected": ""
+  },
+  {
+    "id": 6629,
+    "source": "Federal Reserve Press Releases",
+    "title": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
+    "summary": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
+    "expected": "CENTRAL_BANK_MINUTES"
+  },
+  {
+    "id": 128,
+    "source": "Federal Reserve Press Releases",
+    "title": "Minutes of the Board's discount rate meetings on August 17, September 9, and September 16, 2026",
+    "summary": "Minutes of the Board's discount rate meetings on August 17, September 9, and September 16, 2026",
+    "expected": "CENTRAL_BANK_MINUTES"
+  },
+  {
+    "id": 127,
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board announces termination of enforcement actions with Gardner Bancshares, Inc. and Small Business Bank",
+    "summary": "Federal Reserve Board announces termination of enforcement actions with Gardner Bancshares, Inc. and Small Business Bank",
+    "expected": ""
+  },
+  {
+    "id": 116,
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board releases results from survey of senior financial officers at banks about their strategies and practices for managing reserve balances",
+    "summary": "Federal Reserve Board releases results from survey of senior financial officers at banks about their strategies and practices for managing reserve balances",
+    "expected": ""
+  },
+  {
+    "id": 115,
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve announces College Fed Challenge winners",
+    "summary": "Federal Reserve announces College Fed Challenge winners",
+    "expected": ""
+  },
+  {
+    "id": 29420,
+    "source": "ForexLive",
+    "title": "The bond king is buying gold and UBS sees a return to $5,000",
+    "summary": "The bond king is increasingly interested in owning something other than bonds.DoubleLine founder Jeffrey Gundlach is using the rout in gold to aggressively rebuild his position in the precious metal. At the same time, UBS is out with a report arguing that the recent price declines represent a reset in the gold market rather than the end of the bull market.Gundlach spoke with Julia La Roche and outlined his strategy for buying gold. At midyear, he had cut his gold allocation to 5% while maintaining a 15% allocation to a broad commodity index.Once gold fell below $4,000, he adopted a simple form",
+    "expected": ""
+  },
+  {
+    "id": 29419,
+    "source": "ForexLive",
+    "title": "US stocks trade near session lows as Nasdaq leads the selloff on a wall of worry",
+    "summary": "The broader US stock indices are extending Friday’s declines, with all five major benchmarks trading near their session lows. The Dow was the only one of the five to trade in positive territory. It was up 145 points at its best and down 403 points at its worst, a swing of nearly 548 points from high to low.The Nasdaq 100 is leading the declines, down 1.87%, followed by the Nasdaq Composite at 1.75%. Even at their session highs, both Nasdaq indices were down close to 1% from the prior close.Where the indices standDow Jones Industrial Average: 50,382.03, down 384.04 points (-0.76%). At the sessi",
+    "expected": ""
+  },
+  {
+    "id": 29418,
+    "source": "ForexLive",
+    "title": "US finds strong demand in three-year Treasury note sale",
+    "summary": "High yield: 4.819%When issued: 4.827%Stop through: 0.8 bpsBid-to-cover: 2.74Indirect bidders: 70.21%Direct bidders: 21.89%Primary dealers: 7.90%That's a strong auction right across the board. The stop through is notable but perhaps even more impressive is that primary dealers were left with just 7.9% of the sale. That's an indication of exceptionally healthy end-user demand.US 3-year yields edged lower following the results and are now down 1.6 bps on the day to 4.81%.For all the angst about US deficits and the sheer volume of Treasury issuance, there certainly isn't a shortage of buyers at th",
+    "expected": ""
+  },
+  {
+    "id": 29245,
+    "source": "ForexLive",
+    "title": "USDCAD is bouncing back from Friday's jobs decline",
+    "summary": "Friday’s jobs reports gave the Canadian dollar an early boost. Canadian employment rebounded, while U.S. payrolls unexpectedly fell and wage growth slowed. USDCAD spiked lower on the release, but sellers could not sustain the move.In Canada, employment rose by 23,900 in November, beating expectations for a gain of 19,200 and reversing the prior month’s decline of 4,700. The unemployment rate fell to 6.4% from 6.7%, versus expectations for it to hold steady.In the U.S., nonfarm payrolls fell by 6,000, compared with expectations for a gain of 92,000 and a rise of 144,000 the prior month. Average",
+    "expected": ""
+  },
+  {
+    "id": 29244,
+    "source": "ForexLive",
+    "title": "ECB’s Brunnermeier says inflation must return to 2% in a timely manner",
+    "summary": "ECB Executive Director nominee Markus Brunnermeier is speaking and warns that the ECB must bring inflation back to 2% in a timely manner and deliver what Brunnermeier called “worry-free inflation.” He said European households and businesses need price stability, with affordability set to test the region’s resilience.On monetary policy, Brunnermeier said the ECB needs to stay agile and has a broad toolkit at its disposal. He cautioned that relying on a single model would be a mistake. The emphasis was on keeping policy flexible as the inflation outlook evolves. His comments gave no indication o",
+    "expected": ""
+  },
+  {
+    "id": 29027,
+    "source": "ForexLive",
+    "title": "NY Fed survey: One-year inflation expectations slide to 3.5% from 3.9%",
+    "summary": "Three-year inflation 3.2% vs 3.3%Five-year inflation unchanged at 3.5%Expectations of future job losses at the highest since March 2025Finds mixed views on current and future financial situationSurvey finds more pessimism about credit accessThe S&P 500 is down 1.0% and at the lows of the day.For background, the New York Fed's Survey of Consumer Expectations is a monthly survey of how US households expect inflation, the job market and their own finances to change. It's usually released at 11 am ET on the second Monday of the month, for the month that just ended. The survey started in 2013 and h",
+    "expected": ""
+  },
+  {
+    "id": 29026,
+    "source": "ForexLive",
+    "title": "Broader stock indices continue their run lower.  What is needed to give the buyers some control back?",
+    "summary": "The broader US stock indices are extending Friday’s decline. Friday’s selloff tilted the technical bias back in favor of the sellers, and today’s follow-through in the S&P 500, Nasdaq Composite and Nasdaq 100 is reinforcing that bias. Several levels that had been support are now resistance, giving sellers levels to lean against on a bounce and buyers clear targets to reclaim.S&P 500: The index closed below its 100-hour moving average, currently at 7,293.88, and the 7,300–7,321 swing area on Friday. Today, the decline has extended below 7,259.48, the 38.2% retracement of the rally from the late",
+    "expected": ""
+  },
+  {
+    "id": 28813,
+    "source": "ForexLive",
+    "title": "The era of \"move fast and break things\" is coming to an end. So are the valuations that came with no regulation",
+    "summary": "I often write that safe commercial aviation is humanity's greatest achievement. Last year, nearly five billion passengers boarded commercial aircraft across 38.7 million flights. We think almost nothing of hurtling through the sky at 500 miles per hour in a pressurized metal tube, 35,000 feet above the ground. You can board a plane anywhere on earth and arrive at your destination safely.It's also one of the most heavily regulated industries on earth.I don't think those two things are a coincidence.We don't ask Boeing to self-regulate. We don't let airlines decide how often their engines need t",
+    "expected": ""
+  },
+  {
+    "id": 28560,
+    "source": "ForexLive",
+    "title": "Bitcoin falls falls toward $40K over the weekend but bounces higher. What next for traders?",
+    "summary": "Bitcoin has been trending to the downside since its most recent peak in early October near $84,000. The selloff took the price into the $40,000 area over the weekend, cutting its value by roughly half from that peak. Buyers have stepped in, but the rebound now faces resistance near $50,000. Fundamentally, there are three reasons sellers have had the upper hand. ETF outflows have taken away a source of demand. Investors pulled nearly $7 billion from Bitcoin-backed ETFs over the past month, according to LSEG/Lipper data cited by Reuters. Nearly $900 million of that came out since Thursday. Those",
+    "expected": ""
+  },
+  {
+    "id": 29551,
+    "source": "Investing.com News",
+    "title": "Versant at UBS media conference: growth bets, cash returns",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29550,
+    "source": "Investing.com News",
+    "title": "TPG in talks to buy ParetoHealth for $6.5 billion - Bloomberg",
+    "summary": "",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 29549,
+    "source": "Investing.com News",
+    "title": "BCE at UBS Global Media and Communications Conference: AI fuels growth",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29548,
+    "source": "Investing.com News",
+    "title": "RingCentral at Wells Fargo TMT Summit: ai adds lift to core business",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29547,
+    "source": "Investing.com News",
+    "title": "Factbox-Hemp, Iran War, food stamps: what is in play as Congress weighs ’mega bill’ to avert shutdown",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29546,
+    "source": "Investing.com News",
+    "title": "Arista Networks at Wells Fargo TMT Summit: ai, campus growth drive outlook",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29545,
+    "source": "Investing.com News",
+    "title": "Brazil’s Gol set for slower growth in 2026, flat capacity in early 2027, sources say",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29544,
+    "source": "Investing.com News",
+    "title": "US security request pauses avocado shipment work in Mexico’s Michoacan, industry group says",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29505,
+    "source": "Investing.com News",
+    "title": "Piper Sandler stock hits 52-week low at $59.88",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 22025,
+    "source": "MarketPulse",
+    "title": "US payrolls fall by 6,000 in November, weakening the case for rapid Fed hikes",
+    "summary": "US nonfarm payrolls fell by 6,000 in November against a forecast gain of 90,000, while payroll growth for the previous two months was revised down by 78,000. Unemployment fell to 4.0% as labour force participation slipped, and wage growth undershot forecasts. A 25-basis-point Fed hike in December remains likely, but the report weakens the case for rapid follow-up hikes in 2027.",
+    "expected": "EMPLOYMENT_DATA"
+  },
+  {
+    "id": 15517,
+    "source": "MarketPulse",
+    "title": "Hawkish ECB minutes reinforce expectations of a December rate hike",
+    "summary": "Hawkish ECB minutes reinforce expectations of a December rate hike. The Governing Council held the deposit rate at 2.50% in October, although many members were ready to raise it. Eurozone headline inflation rose to 4.0% and core inflation to 2.6%. Overnight index swaps imply a 94.4% chance of a 25-basis-point hike on December 17 and price in nearly 59 basis points of cumulative tightening by October 2027.",
+    "expected": ""
+  },
+  {
+    "id": 15516,
+    "source": "MarketPulse",
+    "title": "Gold rebounds after sharp sell-off as brighter stock market sentiment supports precious metals",
+    "summary": "A stock market rally gave gold a lift on Friday as investors faced less pressure to sell bullion to raise cash. Even after the rebound, gold remained below $4,000 an ounce, with investors watching the Fed’s plans for 2027.",
+    "expected": ""
+  },
+  {
+    "id": 15515,
+    "source": "MarketPulse",
+    "title": "USD/JPY bullish breakout: Widening US-Japan rate differential overshadows hawkish BoJ",
+    "summary": "USD/JPY surged to a four-month high of 160.99 despite hawkish BoJ signals and Japan’s verbal intervention. A widening implied US-Japan interest rate differential, from 2.65% in December 2026 to 2.93% in June 2027, continues to support the US dollar. Technically, USD/JPY has staged a bullish breakout from its two-week trading range, with 160.00 as pivotal support. A clearance above 161.29/161.56 could expose 162.20 and 162.53/162.75 ahead of Friday’s US non-farm payrolls release.",
+    "expected": ""
+  },
+  {
+    "id": 12362,
+    "source": "MarketPulse",
+    "title": "Gold and Silver Hit 14-Month Lows as Selling Pressure Intensifies",
+    "summary": "Gold fell to around $3,500 an ounce and silver slipped to just above $41, leaving both metals at 14-month lows. The sell-off accelerated as Treasury yields eased and the dollar steadied, suggesting investors may have sold bullion to raise cash after losses in tech stocks. Deeply oversold RSI readings leave room for a rebound, with Asian physical demand and ETF flows in focus.",
+    "expected": ""
+  },
+  {
+    "id": 12361,
+    "source": "MarketPulse",
+    "title": "Nvidia’s 30% rally may be just a dead cat bounce",
+    "summary": "Nvidia (NVDA) surged 31.5% following Jensen Huang’s reinstatement as CEO, but tighter corporate oversight, upcoming US congressional hearings and potential restrictions on AI financing could cap further upside. Despite the massive rally, NVDA remains below its 20-, 50- and 200-day moving averages. Signs of bullish exhaustion and negative cumulative volume suggest a potential dead cat bounce rather than a sustainable reversal. A break below 148.80 could expose the major support zone at 129.16/124",
+    "expected": ""
+  },
+  {
+    "id": 12363,
+    "source": "RBA Media Releases",
+    "title": "Designation of Prosegur Australia Pty Ltd under the Cash Distribution Framework Act 2026",
+    "summary": "Media release number 2026-31: The RBA has today designated Prosegur Australia Pty Ltd (Prosegur Australia) (ACN 004 247 358) under the Cash Distribution Framework Act 2026 (the Act).",
+    "expected": ""
+  },
+  {
+    "id": 27145,
+    "source": "SNB News",
+    "title": "2026-12-07 - Data portal - Important monetary policy data, 7 December 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 26984,
+    "source": "SNB News",
+    "title": "2026-12-07 - Data portal - IMF SDDS Plus, 7 December 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 26983,
+    "source": "SNB News",
+    "title": "2026-12-07 - Data portal - Exchange rate indices, December 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 16448,
+    "source": "SNB News",
+    "title": "2026-11-30 - Data portal - IMF SDDS Plus, 30 November 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 16447,
+    "source": "SNB News",
+    "title": "2026-11-30 - Data portal - SNB balance sheet items end of October 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 16446,
+    "source": "SNB News",
+    "title": "2026-11-30 - Data portal - Important monetary policy data, 30 November 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 16445,
+    "source": "SNB News",
+    "title": "2026-12-01 - Data portal - Interest rates and exchange rates, December 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 13155,
+    "source": "SNB News",
+    "title": "ES - 2026-11-26 - Jan Camenisch, Julien Donnet, Simon Lavater and Thomas Moser: Wholesale CBDC on public permissionless blockchains: Challenges, trade-offs, and design choices",
+    "summary": "Stablecoins are the dominant settlement asset on public permissionless blockchains, but as private money they expose users to credit and liquidity risk and can trade away from par. Wholesale central bank digital currency (wCBDC) offers settlement in central bank money, free of credit risk, but has so far been implemented only on permissioned platforms. This paper examines the feasibility of issuing wCBDC on public permissionless blockchains, where tokenized financial activity is growing. It does not advocate such a step. Rather, it analyzes the safeguards such a design would require, focusing",
+    "expected": ""
+  },
+  {
+    "id": 12325,
+    "source": "SNB News",
+    "title": "2026-11-09 - Data portal - Important monetary policy data, 9 November 2026",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 16581,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Canada's balance of international payments, third quarter 2026",
+    "summary": "Canada's current account surplus (on a seasonally adjusted basis) narrowed from $6.1 billion in the second quarter to $4.5 billion in the third quarter.",
+    "expected": ""
+  },
+  {
+    "id": 16580,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Gross domestic product by industry, September 2026",
+    "summary": "Real gross domestic product declined 0.3% in September after being essentially unchanged in August.",
+    "expected": "GDP_RELEASE"
+  },
+  {
+    "id": 16579,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Gross domestic product, income and expenditure, third quarter 2026",
+    "summary": "Real gross domestic product rose 0.5% in the third quarter, led by higher final domestic demand, primarily investment in non-residential and residential structures and household spending.",
+    "expected": "GDP_RELEASE"
+  },
+  {
+    "id": 16578,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Canadian foreign post indexes, December 2026",
+    "summary": "Data on Canadian foreign post indexes are now available for December 2026.",
+    "expected": ""
+  },
+  {
+    "id": 16577,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Gross domestic expenditures on research and development",
+    "summary": "Data on the gross domestic expenditures on research and development are now available for 2024 (final), 2025 (preliminary) and 2026 (intentions).",
+    "expected": ""
+  },
+  {
+    "id": 16576,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Fiscal Arrangements Certificates: Federal Equalization Program, 2027/2028",
+    "summary": "Fiscal Arrangements Certificates prepared for the administration of the Federal-Provincial Fiscal Arrangements Act and its associated regulations for 2027/2028 are now available.",
+    "expected": ""
+  },
+  {
+    "id": 16575,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Labour productivity, hourly compensation and unit labour cost, third quarter 2026",
+    "summary": "The labour productivity of Canadian businesses decreased 0.6% in the third quarter, after rising 1.2% in the second quarter. The decrease in the third quarter was the result of hours worked (+1.2%) increasing faster than real value added (+0.6%).",
+    "expected": ""
+  },
+  {
+    "id": 14534,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Monthly estimates of business openings and closures, August 2026",
+    "summary": "Monthly estimates of business openings and closures for August 2026 are now available.",
+    "expected": ""
+  },
+  {
+    "id": 14533,
+    "source": "Statistics Canada Economic Accounts",
+    "title": "Government spending by function, 2025",
+    "summary": "Growth in spending by the consolidated Canadian general government—that is, all levels of government including the federal, provincial, territorial, local and other government entities combined—slowed to 2.2% in 2025, less than half the rate recorded in 2024 (+4.5%).",
+    "expected": ""
+  },
+  {
+    "id": 19889,
+    "source": "Statistics Canada Labour",
+    "title": "Labour Force Survey, November 2026",
+    "summary": "Employment edged up in November (+24,000; +0.1%) and the employment rate was unchanged at 60.5%.",
+    "expected": "EMPLOYMENT_DATA"
+  },
+  {
+    "id": 16094,
+    "source": "Statistics Canada Labour",
+    "title": "Labour productivity, hourly compensation and unit labour cost, third quarter 2026",
+    "summary": "The labour productivity of Canadian businesses decreased 0.6% in the third quarter, after rising 1.2% in the second quarter. The decrease in the third quarter was the result of hours worked (+1.2%) increasing faster than real value added (+0.6%).",
+    "expected": ""
+  },
+  {
+    "id": 14531,
+    "source": "Statistics Canada Labour",
+    "title": "Payroll employment, earnings and hours, and job vacancies, September 2026",
+    "summary": "The number of employees receiving pay and benefits from their employer—measured as \"payroll employment\" in the Survey of Employment, Payrolls and Hours—was little changed in September (+9,700; +0.1%), following a cumulative decline of 31,400 (-0.2%) in July and August. On a year-over-year basis, payroll employment was up by 127,800 (+0.7%) in September.",
+    "expected": "EMPLOYMENT_DATA"
+  },
+  {
+    "id": 12478,
+    "source": "Statistics Canada Labour",
+    "title": "Economic and Social Reports, August 2026",
+    "summary": "There are four new articles in today's release of Economic and Social Reports.",
+    "expected": ""
+  },
+  {
+    "id": 12477,
+    "source": "Statistics Canada Labour",
+    "title": "Payroll employment, earnings and hours, and job vacancies, June 2026",
+    "summary": "The number of employees receiving pay and benefits from their employer—measured as \"payroll employment\" in the Survey of Employment, Payrolls and Hours—was little changed (+4,800; +0.0%) in June, following an increase of 45,000 (+0.2%) in May. On a year-on-year basis, payroll employment was up by 155,000 (+0.8%) in June.",
+    "expected": "EMPLOYMENT_DATA"
+  },
+  {
+    "id": 12476,
+    "source": "Statistics Canada Labour",
+    "title": "Labour productivity, hourly compensation and unit labour cost, second quarter 2026",
+    "summary": "The labour productivity of Canadian businesses increased 1.0% in the second quarter, the largest increase since the rise in the second quarter of 2020 (+7.7%), induced by the COVID-19 pandemic. The increase in the second quarter of 2026 resulted from a rise in the value added in the business sector, while hours worked decreased.",
+    "expected": ""
+  },
+  {
+    "id": 12475,
+    "source": "Statistics Canada Labour",
+    "title": "Labour Force Survey, August 2026",
+    "summary": "Employment declined by 42,000 (-0.2%) in August and the employment rate fell 0.1 percentage points to 60.8%. The unemployment rate was unchanged at 6.4%.",
+    "expected": "EMPLOYMENT_DATA"
+  },
+  {
+    "id": 12453,
+    "source": "Statistics Canada Labour",
+    "title": "Employment Insurance, September 2026",
+    "summary": "Data tables for Employment Insurance (EI) statistics have been updated to September 2026. These revised tables are now available on the Statistics Canada website. Data on EI for October 2026 will be released on December 16.",
+    "expected": "EMPLOYMENT_DATA"
+  },
+  {
+    "id": 12452,
+    "source": "Statistics Canada Labour",
+    "title": "Employment Insurance Beneficiaries in Rural and Small Town Canada: Interactive Dashboard, September 2026",
+    "summary": "The Employment Insurance Beneficiaries in Rural and Small Town Canada: Interactive Dashboard has been updated with data and analysis for the September 2026 reference period.",
+    "expected": "EMPLOYMENT_DATA"
+  },
+  {
+    "id": 28665,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Farm Product Price Index, September 2026",
+    "summary": "The Farm Product Price Index rose 1.7% in September compared with the same month a year earlier. The increase was mainly due to gains in the oilseeds and grains indexes, which outweighed the decline in the total livestock and animal products index.",
+    "expected": ""
+  },
+  {
+    "id": 15372,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Machinery and Equipment Price Index, September 2026",
+    "summary": "The Machinery and Equipment Price Index (2016=100) is now available for September.",
+    "expected": ""
+  },
+  {
+    "id": 15371,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "For-hire Motor Carrier Freight Services Price Index, third quarter 2026",
+    "summary": "The For-hire Motor Carrier Freight Services Price Index (2021=100) is now available for the third quarter.",
+    "expected": ""
+  },
+  {
+    "id": 15370,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Couriers and Messengers Services Price Index, October 2026",
+    "summary": "The Couriers and Messengers Services Price Index (2019=100) is now available for October.",
+    "expected": ""
+  },
+  {
+    "id": 15369,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Canadian foreign post indexes, December 2026",
+    "summary": "Data on Canadian foreign post indexes are now available for December 2026.",
+    "expected": ""
+  },
+  {
+    "id": 15368,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Monthly average retail prices for selected products, October 2026",
+    "summary": "Data on monthly average retail prices for selected products are now available for October.",
+    "expected": ""
+  },
+  {
+    "id": 14530,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Freight Rail Services Price Index, November 2026",
+    "summary": "Data for November for the Freight Rail Services Price Index (2018=100) are now available.",
+    "expected": ""
+  },
+  {
+    "id": 12414,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Wholesale Services Price Index, August 2026",
+    "summary": "The Wholesale Services Price Index (2020=100) is now available for August.",
+    "expected": ""
+  },
+  {
+    "id": 12413,
+    "source": "Statistics Canada Prices/CPI",
+    "title": "Retail Services Price Index, August 2026",
+    "summary": "The Retail Services Price Index (2013=100) is now available for August.",
+    "expected": ""
+  },
+  {
+    "id": 29560,
+    "source": "ABC Australia",
+    "title": "Hundreds of lithium-ion battery fires prompt Christmas warning",
+    "summary": "The Queensland Fire Department says lithium-ion batteries have caused 280 fires this year.",
+    "expected": ""
+  },
+  {
+    "id": 29525,
+    "source": "ABC Australia",
+    "title": "As Christmas approaches, charities are giving the gift of fresh food",
+    "summary": "Army reservists deliver 3,000 hampers to Dubbo as charities report more working families looking for help.",
+    "expected": ""
+  },
+  {
+    "id": 29538,
+    "source": "ANSA",
+    "title": "Serie A: in campo Fiorentina-Cagliari 0-0 DIRETTA",
+    "summary": "Tecnico Cagliari: 'L'attacco si sbloccherà, l'importante è saper arrivare davanti'",
+    "expected": ""
+  },
+  {
+    "id": 29529,
+    "source": "ANSA",
+    "title": "Serie A: Venezia batte in rimonta il Sassuolo 2-1 con una doppietta di Adorante",
+    "summary": "Ospiti avanti con Bowie, Adorante con una doppietta ribalta il match",
+    "expected": ""
+  },
+  {
+    "id": 29583,
+    "source": "AP via Flipboard",
+    "title": "A tale of the top two picks: Maple Leafs shelter Gavin McKenna as Sharks trust Ivar Stenberg",
+    "summary": "Gavin McKenna scored a go-ahead goal in the third period late last month to end a lengthy losing streak for the Toronto Maple Leafs. He did not see the ice again the rest of the night. “I mean, when you score, you obviously want to get back out there,” McKenna said. “But in a game like that, where I",
+    "expected": ""
+  },
+  {
+    "id": 29582,
+    "source": "AP via Flipboard",
+    "title": "White House taps $300M from TikTok settlement to pay for Trump’s construction projects in Washington",
+    "summary": "WASHINGTON (AP) — The Trump administration plans to tap $300 million from a TikTok legal settlement with the Justice Department to pay for President Donald Trump’s construction projects in Washington, Vice President JD Vance said Monday. Trump has launched multiple projects without seeking approval",
+    "expected": ""
+  },
+  {
+    "id": 29552,
+    "source": "Africanews",
+    "title": "Hundreds rally in The Hague as ICC faces US sanctions",
+    "summary": "\"Hands off the ICC!\" That was the chant echoing through the streets of The Hague, as hundreds marched in support of the International Criminal Court. The demonstration comes as the institution faces sanctions from the Trump administration.",
+    "expected": ""
+  },
+  {
+    "id": 29468,
+    "source": "Al Jazeera English",
+    "title": "Sudan’s army chief demands RSF disarm and UAE end its support",
+    "summary": "Sudan’s army chief Abdel Fattah al-Burhan says the Rapid Support Forces (RSF) must disarm or face military defeat.",
+    "expected": ""
+  },
+  {
+    "id": 29467,
+    "source": "Al Jazeera English",
+    "title": "Dozens reported killed in second day of clashes in Somalia",
+    "summary": "Heavy fighting in southwestern Somalia has killed at least 20 people, although reports of casualty figures vary widely.",
+    "expected": ""
+  },
+  {
+    "id": 29537,
+    "source": "Anadolu Agency",
+    "title": "UK defense secretary urges Ukraine's allies to reject 'temptation of appeasement'",
+    "summary": "'As I heard firsthand when I was in Kharkiv recently, Ukraine’s armed forces are not just holding the line. They are regaining territory,' says Wes Streeting",
+    "expected": ""
+  },
+  {
+    "id": 29535,
+    "source": "Anadolu Agency",
+    "title": "UN envoy says Myanmar genocide ruling is now ‘test’ for Security Council",
+    "summary": "Julie Bishop warns of ‘lost generation’ as 1.3 million Rohingya refugees remain in camps in Bangladesh",
+    "expected": ""
+  },
+  {
+    "id": 29167,
+    "source": "BBC News World",
+    "title": "OpenAI boss says US government wants closer ties with AI firms over security risks",
+    "summary": "The comments follow a statement by OpenAI and Anthropic that their AI models found flaws in security systems.",
+    "expected": ""
+  },
+  {
+    "id": 29166,
+    "source": "BBC News World",
+    "title": "White House uses $300m in settlement funds for Trump's DC projects, reports say",
+    "summary": "The White House says the funding strategy was 'thoroughly vetted' by the justice department but some experts are questioning it.",
+    "expected": ""
+  },
+  {
+    "id": 29571,
+    "source": "CTV News",
+    "title": "U.S. soldier faces trial on charges of gambling on Maduro ouster",
+    "summary": "A U.S. Army soldier accused of winning US$400,000 by using confidential information to bet on the removal of ousted Venezuelan President Nicolas Maduro is set to go on trial on Monday.",
+    "expected": ""
+  },
+  {
+    "id": 29566,
+    "source": "CTV News",
+    "title": "Trump threatens to cut off Ukraine, pull troops from around world if government shuts down",
+    "summary": "U.S. President Donald Trump on Monday threatened to pull troops out of Asia, Europe and Africa and halt foreign aid, including to Ukraine, if the government shuts down, putting pressure on lawmakers ahead of this week’s funding deadline.",
+    "expected": ""
+  },
+  {
+    "id": 16463,
+    "source": "Der Spiegel English",
+    "title": "In House: DER SPIEGEL Reporter Attacked by Settlers in West Bank",
+    "summary": "While reporting in the West Bank, a DER SPIEGEL reporter and a colleague from Handelsblatt newspaper were attacked by Israeli settlers. DER SPIEGEL condemns the violence in the strongest possible terms.",
+    "expected": ""
+  },
+  {
+    "id": 1374,
+    "source": "Der Spiegel English",
+    "title": "The Bank and the Oligarchs: How Deutsche Bank Continued Expanding in Russia Despite the Warning Signs",
+    "summary": "The Donbas, Crimea, attacks in Europe: Deutsche Bank decided to continue expanding operations in Russia despite Putin’s mounting aggression. The full invasion of Ukraine caught the bank off guard.",
+    "expected": ""
+  },
+  {
+    "id": 29348,
+    "source": "Euronews",
+    "title": "EU carbon market reform survives key vote but still faces centre-right rebellion",
+    "summary": "EU lawmakers are clashing over how fast industries must pay for carbon emissions, how much flexibility firms get and whether foreign carbon credits can count toward EU climate goals.",
+    "expected": ""
+  },
+  {
+    "id": 29347,
+    "source": "Euronews",
+    "title": "What is happening to Europe's car industry, and can it be saved?",
+    "summary": "Ford is abandoning car production at its Cologne plant, its last car factory in Germany, after almost a century. Volkswagen could cut up to 100,000 jobs and Chinese brands are gaining ground in Europe. Euronews Verify asks whether Europe has lost the EV race.",
+    "expected": ""
+  },
+  {
+    "id": 28942,
+    "source": "France 24 English",
+    "title": "Israel: Who is Gadi Eisenkot?",
+    "summary": "He has sidestepped the political traps laid by caretaker Prime Minister Benjamin Netanyahu and held his own camp together despite the threat of a split. Gadi Eisenkot, a former general known for his steely nerves, is edging closer to power in Israel.   The 66-year-old former military chief, who lead",
+    "expected": ""
+  },
+  {
+    "id": 28941,
+    "source": "France 24 English",
+    "title": "FRANCE 24's 20th anniversary: A look behind the scenes at The Observers",
+    "summary": "As FRANCE 24 marks its 20th anniversary, the Observers team gives a behind-the-scenes look at how they work. The Observers is FRANCE 24’s verification team. They specialise in finding and verifying amateur images online, and getting in touch with the people who posted them, wherever they are in the",
+    "expected": ""
+  },
+  {
+    "id": 29581,
+    "source": "Global News",
+    "title": "Coroner’s inquest into death of B.C. man killed by Mounties begins 5 years after death",
+    "summary": "Jared Lowndes, a member of the Laksilyu Clan who lived in Campbell River, was shot and killed by unnamed Mounties at a local Tim Hortons on July 8, 2021.",
+    "expected": ""
+  },
+  {
+    "id": 29559,
+    "source": "Global News",
+    "title": "Arrests made after RCMP investigation into overdoses in St. Stephen, N.B.",
+    "summary": "RCMP say officers arrested five people last week following an investigation into a spike in drug overdoses in St. Stephen, N.B.",
+    "expected": ""
+  },
+  {
+    "id": 29541,
+    "source": "Le Monde English",
+    "title": "In the shadow of the Nvidia case, spy games intensify between the US and China",
+    "summary": "The CIA on one side, State Security on the other: The world's two leading powers are keeping a close eye on each other. Their priorities diverge. One is trying to unravel the mysteries of the Communist Party, while the other is aiming to catch up technologically.",
+    "expected": ""
+  },
+  {
+    "id": 29105,
+    "source": "Le Monde English",
+    "title": "New York Times announces $330 million deal to buy film review site Letterboxd",
+    "summary": "The company owning the newspaper said Monday it was acquiring the social media platform in an all-cash transaction set to close in early 2027. Letterboxd allows cinephiles, as well as some celebrities, to post reviews, garner likes and gain followers.",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 28712,
+    "source": "NPR",
+    "title": "As Germany's far-right AfD prepares to govern its first state, resistance is growing",
+    "summary": "With the far-right Alternative for Germany's Ulrich Siegmund poised to become the first AfD state leader this week, immigrants, churches and others are mobilizing in opposition.",
+    "expected": ""
+  },
+  {
+    "id": 28711,
+    "source": "NPR",
+    "title": "Tesla and SpaceX call off a merger — at least for now",
+    "summary": "A merger between the two companies would have consolidated Elon Musk's power over both.",
+    "expected": "MERGER_ACQUISITION"
+  },
+  {
+    "id": 29447,
+    "source": "New York Times",
+    "title": "Can A.I. Help Houses Go Up Faster?",
+    "summary": "Government inefficiency is a culprit in the slow process of home building. Now companies are trying to sell A.I. solutions to clear bureaucratic sludge.",
+    "expected": ""
+  },
+  {
+    "id": 29283,
+    "source": "New York Times",
+    "title": "Fact-Checking Trump’s Statements on A.I.",
+    "summary": "The president has overstated the United States’ lead on artificial intelligence globally and enthusiasm for data centers at home.",
+    "expected": ""
+  },
+  {
+    "id": 29554,
+    "source": "Radio-Canada",
+    "title": "Le Royaume-Uni va fournir davantage de missiles à longue portée à l’Ukraine",
+    "summary": "Zelensky a appelé à des sanctions plus sévères contre la Russie et à une aide en matière de défense aérienne.",
+    "expected": ""
+  },
+  {
+    "id": 29553,
+    "source": "Radio-Canada",
+    "title": "Trump puise dans un accord de 300 M$ avec TikTok pour financer ses projets de construction",
+    "summary": "Il s'agit de fonds issus d'un règlement lié à une poursuite pour violation de la vie privée de mineurs.",
+    "expected": ""
+  },
+  {
+    "id": 29409,
+    "source": "Sky News",
+    "title": "Tech wreck: How it affects me - and what can I do?",
+    "summary": "Chances are you will have a financial interest in Nvidia - and don't know it.",
+    "expected": ""
+  },
+  {
+    "id": 29201,
+    "source": "Sky News",
+    "title": "Suspicious items being examined at Oxfordshire barracks - one day after package found at same base",
+    "summary": "Two \"suspicious\" items are being examined after being found at a barracks in Oxfordshire.",
+    "expected": ""
+  },
+  {
+    "id": 29511,
+    "source": "South China Morning Post",
+    "title": "ICC is willing to talk to the US about sanctions but will not concede independence",
+    "summary": "The International Criminal Court (ICC) is open to talks with the United States in an effort to ease the Trump administration’s crippling sanctions but will not compromise its independence, according to a resolution passed on Monday. The global tribunal wrapped up its annual governance meeting with a",
+    "expected": ""
+  },
+  {
+    "id": 29294,
+    "source": "South China Morning Post",
+    "title": "Gunmen attack Bolivia clinic in failed bid to free Brazil crime boss",
+    "summary": "Dozens of gunmen staged a brazen raid on a hospital in Bolivia on Monday aimed at freeing the leader of a powerful organised crime gang from neighbouring Brazil who faces extradition. Bolivian police repelled the attack by 32 members of what the government called a Brazilian “narco-terrorist command",
+    "expected": ""
+  },
+  {
+    "id": 29533,
+    "source": "Tagesschau",
+    "title": "SPD und Grüne in Sachsen-Anhalt unterstützen CDU-Kandidatin Zieschang",
+    "summary": "Die SPD-Politikerin Grimm-Benne hat ihre Kandidatur für das Ministerpräsidentenamt in Sachsen-Anhalt zurückgezogen. Damit gibt es nur noch drei Kandidaten. SPD und Grüne unterstützen die CDU-Politikerin Zieschang.",
+    "expected": ""
+  },
+  {
+    "id": 29304,
+    "source": "Tagesschau",
+    "title": "ARD-Umfrage: Leichte Verschiebung nach rechts",
+    "summary": "Die Deutschen nehmen das Parteienspektrum im Land zunehmend polarisiert wahr. Sich selbst verorten sie im Schnitt genau in der Mitte, wie eine repräsentative Umfrage im Auftrag der ARD zeigt. Das war zuletzt noch anders. Von Jörg Schönenborn.",
+    "expected": ""
+  },
+  {
+    "id": 29411,
+    "source": "The Globe and Mail",
+    "title": "Toronto Zoo announces death of Puppe, the oldest Sumatran orangutan in North America",
+    "summary": "Last of the zoo’s original residents, 59-year-old Puppe was euthanized on Sunday due to poor health",
+    "expected": ""
+  },
+  {
+    "id": 29337,
+    "source": "The Globe and Mail",
+    "title": "CRA moves to reduce common tax irritants for small businesses",
+    "summary": "Plan revolves around simplifying the client experience, using modern tech to improve outcomes and shrinking the amount of unpaid taxes",
+    "expected": ""
+  },
+  {
+    "id": 29521,
+    "source": "The Guardian",
+    "title": "Deported academic Andreas Malm says French police’s claims against him are ‘slander and fabrication’",
+    "summary": "Swedish activist was expelled from France after authorities accused him of supporting radical ecology and celebrating Palestinian violence The Swedish academic Andreas Malm who was deported last week by French police has called their claims against him “pure slander and fabrication”.Malm was detaine",
+    "expected": ""
+  },
+  {
+    "id": 29483,
+    "source": "The Guardian",
+    "title": "Wes Streeting says Burnham must attend G20 despite Trump excluding Zelenskyy",
+    "summary": "Defence secretary also says missile package for Ukraine is direct response to Putin’s attempts to divide Kyiv’s alliesAndy Burnham must be at the G20 despite Donald Trump’s invitation to Vladimir Putin and exclusion of Ukraine, Wes Streeting has said.Speaking after a visit by Volodymyr Zelenskyy to",
+    "expected": ""
+  },
+  {
+    "id": 29523,
+    "source": "The Hindu",
+    "title": "Supreme Court addresses a parental anxiety: How to keep the Internet safe for children | Explained",
+    "summary": "Children cannot be blamed for CSEAM material online, the wrongdoer is the person who creates the content and the intermediary who slept on the watch",
+    "expected": ""
+  },
+  {
+    "id": 29522,
+    "source": "The Hindu",
+    "title": "Karnataka HC grants interim bail to Pavithra Gowda to attend brother’s wedding",
+    "summary": "",
+    "expected": ""
+  },
+  {
+    "id": 29565,
+    "source": "The Straits Times",
+    "title": "Belgium police launch hunt for woman who escaped prison disguised as daughter",
+    "summary": "BRUSSELS, Dec 7 - Belgian police have launched a hunt to capture Jessica Lancini, who is serving a 30-year prison sentence for the murder of her former husband, after Lancini absconded from jail over the weekend having disguised herself as her own teenage daughter.",
+    "expected": ""
+  },
+  {
+    "id": 29498,
+    "source": "The Straits Times",
+    "title": "Vance: US not in major combat operations with Iran after downed jet near Hormuz Strait",
+    "summary": "WASHINGTON, Dec 7 - US Vice President JD Vance said on Monday that a downed US Air Force F-16 jet near the Strait of Hormuz on Friday reflected an acceleration of activity in the region but added that the US was \\\"not in a stage of major combat operations.\\\"",
+    "expected": ""
+  },
+  {
+    "id": 29349,
+    "source": "The Verge",
+    "title": "The PlayStation 5 is back in stock",
+    "summary": "The monumental release of GTA VI has diminished the supply of consoles available at MSRP. Plenty of stores are happy to sell you one for hundreds more than they should cost. Thankfully, the digital edition console is back in stock and available to purchase at Sony's PS Direct site for $599.99, its c",
+    "expected": ""
+  },
+  {
+    "id": 29336,
+    "source": "The Verge",
+    "title": "Analogue’s gorgeous DAC finally puts Game Boy on your CRT",
+    "summary": "Analogue is typically known for bringing old video games to the modern era, giving you an incredible HDMI signal to play, say, Nintendo 64 on your 4K OLED TV. But it also has one little-known product that kinda sorta works the opposite way: the Analogue DAC. The company's re-releasing it on December",
+    "expected": ""
+  },
+  {
+    "id": 29578,
+    "source": "Times of India",
+    "title": "Vancouver Island marmots rise from under 30 to hundreds; new colony discovered",
+    "summary": "Researchers have discovered a previously undocumented colony of seven Vancouver Island marmots, including two adults and five pups, in Canada. The finding is significant for a species that had fewer than 30 individuals left in the wild in 2003. Decades of conservation efforts have helped its populat",
+    "expected": ""
+  },
+  {
+    "id": 29577,
+    "source": "Times of India",
+    "title": "Oregon college to turn 1917 post office into 37 affordable homes with $1m grant",
+    "summary": "Umpqua Community College is set to repurpose an unused post office into 37 affordable housing units for students, families, and individuals. With a redevelopment budget of approximately $7 million and a generous $1 million grant from The Ford Family Foundation, this project aims to bolster downtown",
+    "expected": ""
+  },
+  {
+    "id": 29542,
+    "source": "Washington Post",
+    "title": "Zelensky, in London, wins pledge of missiles to be rushed from Britain",
+    "summary": "The Ukrainian prime minister also warned that ongoing British help was likely to make the U.K. a Russian target.",
+    "expected": ""
+  },
+  {
+    "id": 29499,
+    "source": "Washington Post",
+    "title": "Vietnam announces new 86-story Trump Tower in Hanoi",
+    "summary": "The mammoth project comes as the U.S. and Vietnam work toward a trade deal.",
+    "expected": ""
+  },
+  {
+    "id": 29408,
+    "source": "Yahoo News Top Stories",
+    "title": "Trump reveals plans to build 'The Promenade at The Lincoln Memorial'",
+    "summary": "President Donald Trump has shared renderings of a proposed promenade linking the Lincoln Memorial with the Potomac River, in the latest of a series of projects aimed at reshaping the nation’s capital.On Truth Social, Trump wrote that the plan revives a vision dating to 1902, and that he is working w",
+    "expected": ""
+  },
+  {
+    "id": 29346,
+    "source": "Yahoo News Top Stories",
+    "title": "Thousands march in cities across U.S. to demand justice for NYC chef Jacky Jie Cai Liang",
+    "summary": "Thousands of demonstrators took to the streets of New York City, San Francisco and Chicago on Saturday to demand justice for Jacky Jie Cai Liang, a 42-year-old chef who died following an attack allegedly carried out by three teenagers on the subway in Brooklyn the night before Thanksgiving.In New Yo",
+    "expected": ""
+  },
+  {
+    "id": 29221,
+    "source": "Yonhap",
+    "title": "Xi could convey views of N. Korean leader Kim to Trump at G20 summit in Miami: U.S. expert",
+    "summary": "WASHINGTON, Dec. 7 (Yonhap) -- Chinese President Xi Jinping could relay North Ko...",
+    "expected": ""
+  },
+  {
+    "id": 28876,
+    "source": "Yonhap",
+    "title": "Hyundai Motor named among 2026 Brands That Matter by U.S. business magazine",
+    "summary": "WASHINGTON, Dec. 7 (Yonhap) -- Hyundai Motor Co.&apos;s U.S. unit said Monday it has ...",
+    "expected": ""
+  },
+  {
+    "id": 29090,
+    "source": "BBC News World",
+    "title": "Fighter jet downed near Hormuz was 'friendly fire' incident, US military says",
+    "summary": "The pilot ejected and was rescued by a drone boat after the F-16 fighter jet was accidentally targeted by another US aircraft.",
+    "expected": ""
+  },
+  {
+    "id": 29275,
+    "source": "Yahoo News Top Stories",
+    "title": "How a government shutdown could affect holiday travel",
+    "summary": "A government shutdown deadline is looming, just weeks ahead of the holidays. Perhaps you're wondering whether a shutdown would affect your holiday travel plans — and, if so, how. To avoid a shutdown, lawmakers must reach an agreement on a spending bill to fund federal agencies by Dec. 11. Right now,",
+    "expected": ""
+  },
+  {
+    "id": 29530,
+    "source": "AP via Flipboard",
+    "title": "Obamacare fraud scheme helped some foreign nationals buy Ferraris and racehorses, Vance says",
+    "summary": "WASHINGTON (AP) — Thirty-one people have been charged with fraudulently signing individuals up for subsidized health insurance in a multimillion-dollar scheme that involved men dressing in wigs, makeup and dresses, Vice President JD Vance announced on Monday. Vance, who is leading the Trump …",
+    "expected": ""
+  }
+]
