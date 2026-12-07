@@ -20,6 +20,9 @@ public record SourceHealthDetail(
         String contentFreshness,
         long pollIntervalSeconds,
         long skippedItemCount,
-        long skippedOccurrences
+        long skippedOccurrences,
+        Integer maxFetchWindowSize7d,
+        boolean newItemInTrailing7d,
+        boolean lowFrequencyOfficial
 ) {
 }

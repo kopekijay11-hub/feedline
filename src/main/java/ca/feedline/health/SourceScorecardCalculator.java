@@ -69,6 +69,12 @@ public final class SourceScorecardCalculator {
                     "skippedItemCount=" + detail.skippedItemCount() + " (lifetime count; v1 limitation)"));
         }
 
+        Integer maxWindow = detail.maxFetchWindowSize7d();
+        if (maxWindow != null && maxWindow <= 2 && detail.newItemInTrailing7d() && !detail.lowFrequencyOfficial()) {
+            deductions.add(new ScorecardDeduction(ScorecardDeductionRule.SPARSE_WINDOW, 15,
+                    "maxFetchWindowSize7d=" + maxWindow + " <= 2, newItemInTrailing7d=true, lowFrequencyOfficial=false"));
+        }
+
         int totalDeduction = 0;
         for (ScorecardDeduction deduction : deductions) {
             totalDeduction += deduction.points();

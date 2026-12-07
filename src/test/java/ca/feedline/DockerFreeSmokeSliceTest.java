@@ -1,6 +1,7 @@
 package ca.feedline;
 
 import ca.feedline.config.FeedProperties;
+import ca.feedline.repository.FeedFetchWindowRepository;
 import ca.feedline.repository.FeedSourceRepository;
 import ca.feedline.repository.IngestSkipRepository;
 import ca.feedline.repository.ItemRepository;
@@ -35,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "feed.cluster-bank.enabled=false",
         "feed.retention.enabled=false",
         "feed.outbox.cleanup.enabled=false",
+        "feed.fetch-window-cleanup.enabled=false",
         "feed.poll-delay=86400000",
         "management.endpoint.health.group.readiness.include=readinessState"
 })
@@ -44,6 +46,8 @@ class DockerFreeSmokeSliceTest {
 
     @MockBean
     private FeedSourceRepository feedSources;
+    @MockBean
+    private FeedFetchWindowRepository fetchWindows;
     @MockBean
     private ItemRepository items;
     @MockBean

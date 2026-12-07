@@ -7,5 +7,6 @@ public enum ScorecardDeductionRule {
     FRESHNESS,
     VALIDATORS_ABSENT,
     SUCCESS_STALE,
-    SKIPPED_ITEMS
+    SKIPPED_ITEMS,
+    SPARSE_WINDOW
 }

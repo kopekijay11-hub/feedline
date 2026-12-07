@@ -2,6 +2,7 @@ package ca.feedline.health;
 
 import ca.feedline.config.FeedProperties;
 import ca.feedline.domain.FeedSource;
+import ca.feedline.repository.FeedFetchWindowRepository;
 import ca.feedline.repository.FeedSourceRepository;
 import ca.feedline.repository.IngestSkipRepository;
 import ca.feedline.service.FeedPollerService;
@@ -21,17 +22,20 @@ import java.util.Optional;
 public class SourceHealthService {
 
     private final FeedSourceRepository sources;
+    private final FeedFetchWindowRepository fetchWindows;
     private final IngestSkipRepository skips;
     private final FeedPollerService poller;
     private final FeedProperties config;
     private FeedlineMetrics metrics;
 
     public SourceHealthService(FeedSourceRepository sources, IngestSkipRepository skips,
-                               FeedPollerService poller, FeedProperties config) {
+                               FeedPollerService poller, FeedProperties config,
+                               FeedFetchWindowRepository fetchWindows) {
         this.sources = sources;
         this.skips = skips;
         this.poller = poller;
         this.config = config;
+        this.fetchWindows = fetchWindows;
     }
 
     @Autowired(required = false)
@@ -163,6 +167,11 @@ public class SourceHealthService {
         }
         Long secondsSince = (lastSuccess == null) ? null : Duration.between(lastSuccess, now).toSeconds();
         boolean validatorsPresent = source.getEtag() != null || source.getLastModified() != null;
+        Instant sevenDaysAgo = now.minus(7, java.time.temporal.ChronoUnit.DAYS);
+        Integer maxWindow = fetchWindows.findMaxWindowSizeSince(source.getId(), sevenDaysAgo);
+        boolean newItemInTrailing7d = source.getLastNewItemAt() != null
+                && !source.getLastNewItemAt().isBefore(sevenDaysAgo);
+        boolean lowFrequencyOfficial = isLowFrequency(resolveCadence(source));
         return new SourceHealthDetail(
                 source.getId(),
                 source.getName(),
@@ -181,7 +190,10 @@ public class SourceHealthService {
                 contentFreshness(source, now),
                 interval.toSeconds(),
                 skips.countBySourceId(source.getId()),
-                skips.sumOccurrencesBySourceId(source.getId())
+                skips.sumOccurrencesBySourceId(source.getId()),
+                maxWindow,
+                newItemInTrailing7d,
+                lowFrequencyOfficial
         );
     }
 
