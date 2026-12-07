@@ -3,7 +3,9 @@ package ca.feedline.service;
 import ca.feedline.config.FeedProperties;
 import ca.feedline.config.FeedProperties.Source;
 import ca.feedline.config.SourceRegistryInitializer;
+import ca.feedline.domain.FeedFetchWindow;
 import ca.feedline.domain.FeedSource;
+import ca.feedline.repository.FeedFetchWindowRepository;
 import ca.feedline.repository.FeedSourceRepository;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
@@ -43,6 +45,7 @@ public class FeedPollerService {
     private final FeedSourceRepository feedSources;
     private final ItemIngestService itemIngest;
     private final IngestSkipRecorder skipRecorder;
+    private FeedFetchWindowRepository fetchWindows;
     private FeedlineMetrics metrics;
 
     private final String workerId;
@@ -122,6 +125,12 @@ public class FeedPollerService {
         if (metrics != null) {
             this.metrics = metrics;
         }
+    }
+
+    @Autowired(required = false)
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Spring injection")
+    public void setFetchWindowRepository(FeedFetchWindowRepository fetchWindows) {
+        this.fetchWindows = fetchWindows;
     }
 
     public Instant getLastCompletedPollCycle() {
@@ -612,6 +621,7 @@ public class FeedPollerService {
                 return 0;
             }
 
+            recordFetchWindowSafely(source.getId(), entries.size());
             Instant fetchedAt = Instant.now();
             int saved = 0;
             int skipped = 0;
@@ -728,6 +738,17 @@ public class FeedPollerService {
         } catch (RuntimeException ex) {
             log.debug("Backoff lookup failed for {}: {}", url, ex.getMessage());
             return false;
+        }
+    }
+
+    private void recordFetchWindowSafely(Long sourceId, int windowSize) {
+        if (fetchWindows == null) {
+            return;
+        }
+        try {
+            fetchWindows.save(new FeedFetchWindow(sourceId, Instant.now(), windowSize));
+        } catch (RuntimeException ex) {
+            log.warn("Failed to record fetch window for source {}: {}", sourceId, ex.getMessage());
         }
     }
 

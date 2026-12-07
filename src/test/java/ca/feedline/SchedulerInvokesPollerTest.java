@@ -1,6 +1,7 @@
 package ca.feedline;
 
 import ca.feedline.domain.FeedSource;
+import ca.feedline.repository.FeedFetchWindowRepository;
 import ca.feedline.repository.FeedSourceRepository;
 import ca.feedline.repository.IngestSkipRepository;
 import ca.feedline.repository.ItemRepository;
@@ -37,6 +38,7 @@ import static org.mockito.ArgumentMatchers.anyString;
         "feed.cluster.enabled=false",
         "feed.cluster-bank.enabled=false",
         "feed.retention.enabled=false",
+        "feed.fetch-window-cleanup.enabled=false",
         "management.endpoint.health.group.readiness.include=readinessState"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -54,6 +56,8 @@ class SchedulerInvokesPollerTest {
     private IngestSkipRepository ingestSkips;
     @MockBean
     private ItemQueryService itemQueryService;
+    @MockBean
+    private FeedFetchWindowRepository fetchWindows;
 
     @Autowired
     private ca.feedline.service.FeedPollerService poller;

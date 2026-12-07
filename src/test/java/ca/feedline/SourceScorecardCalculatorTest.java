@@ -17,6 +17,17 @@ class SourceScorecardCalculatorTest {
                                              String freshness, boolean validatorsPresent,
                                              Long secondsSinceLastSuccess, long pollIntervalSeconds,
                                              long skippedItemCount, boolean attempted) {
+        return detail(state, lastErrorClass, consecutiveFailures, freshness, validatorsPresent,
+                secondsSinceLastSuccess, pollIntervalSeconds, skippedItemCount, attempted,
+                null, false, false);
+    }
+
+    private static SourceHealthDetail detail(String state, String lastErrorClass, int consecutiveFailures,
+                                             String freshness, boolean validatorsPresent,
+                                             Long secondsSinceLastSuccess, long pollIntervalSeconds,
+                                             long skippedItemCount, boolean attempted,
+                                             Integer maxWindow, boolean newItemInTrailing7d,
+                                             boolean lowFrequencyOfficial) {
         return new SourceHealthDetail(
                 1L,
                 "Test Source",
@@ -35,7 +46,10 @@ class SourceScorecardCalculatorTest {
                 freshness,
                 pollIntervalSeconds,
                 skippedItemCount,
-                0L
+                0L,
+                maxWindow,
+                newItemInTrailing7d,
+                lowFrequencyOfficial
         );
     }
 
@@ -153,7 +167,8 @@ class SourceScorecardCalculatorTest {
     void ungradedDisabledAndNeverAttempted() {
         SourceScorecard disabled = SourceScorecardCalculator.score(
                 new SourceHealthDetail(1L, "Disabled", "DISABLED", Instant.parse("2026-11-25T00:00:00Z"),
-                        null, null, null, null, null, false, 0, false, null, null, "UNKNOWN", 60, 0, 0));
+                        null, null, null, null, null, false, 0, false, null, null, "UNKNOWN", 60, 0, 0,
+                        null, false, false));
         SourceScorecard neverPolled = SourceScorecardCalculator.score(
                 detail("UNKNOWN", null, 0, "UNKNOWN", false, null, 60, 0, false));
 
@@ -177,7 +192,38 @@ class SourceScorecardCalculatorTest {
                         ScorecardDeductionRule.FRESHNESS,
                         ScorecardDeductionRule.VALIDATORS_ABSENT,
                         ScorecardDeductionRule.SUCCESS_STALE,
-                        ScorecardDeductionRule.SKIPPED_ITEMS);
+                        ScorecardDeductionRule.SKIPPED_ITEMS,
+                        ScorecardDeductionRule.SPARSE_WINDOW);
+    }
+
+    @Test
+    void sparseWindowFiresOnTinyPersistentWindowWithArrivals() {
+        SourceScorecard scorecard = SourceScorecardCalculator.score(
+                detail("UP", null, 0, "CURRENT", true, 10L, 60, 0, true, 2, true, false));
+        assertThat(scorecard.deductions()).anyMatch(d ->
+                d.rule() == ScorecardDeductionRule.SPARSE_WINDOW && d.points() == 15);
+        assertThat(scorecard.score()).isEqualTo(85);
+    }
+
+    @Test
+    void sparseWindowDoesNotFireForHealthyWindow() {
+        SourceScorecard scorecard = SourceScorecardCalculator.score(
+                detail("UP", null, 0, "CURRENT", true, 10L, 60, 0, true, 25, true, false));
+        assertThat(scorecard.deductions()).noneMatch(d -> d.rule() == ScorecardDeductionRule.SPARSE_WINDOW);
+    }
+
+    @Test
+    void sparseWindowDoesNotFireForLowFrequencyOfficialWithoutArrivals() {
+        SourceScorecard scorecard = SourceScorecardCalculator.score(
+                detail("UP", null, 0, "CURRENT", true, 10L, 60, 0, true, 1, false, true));
+        assertThat(scorecard.deductions()).noneMatch(d -> d.rule() == ScorecardDeductionRule.SPARSE_WINDOW);
+    }
+
+    @Test
+    void sparseWindowDoesNotFireWithoutTelemetry() {
+        SourceScorecard scorecard = SourceScorecardCalculator.score(
+                detail("UP", null, 0, "CURRENT", true, 10L, 60, 0, true, null, true, false));
+        assertThat(scorecard.deductions()).noneMatch(d -> d.rule() == ScorecardDeductionRule.SPARSE_WINDOW);
     }
 
     private static SourceScorecard scoreWithTotalDeduction(int totalDeduction) {

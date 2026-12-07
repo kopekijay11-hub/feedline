@@ -2,12 +2,15 @@ package ca.feedline.service;
 
 import ca.feedline.config.FeedProperties;
 import ca.feedline.config.FeedProperties.Source;
+import ca.feedline.domain.FeedFetchWindow;
 import ca.feedline.domain.FeedSource;
+import ca.feedline.repository.FeedFetchWindowRepository;
 import ca.feedline.repository.FeedSourceRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -44,6 +47,8 @@ class FeedPollerServiceTest {
     private ItemIngestService itemIngest;
     @Mock
     private IngestSkipRecorder skipRecorder;
+    @Mock
+    private FeedFetchWindowRepository fetchWindows;
 
     private FeedPollerService poller;
 
@@ -317,6 +322,46 @@ class FeedPollerServiceTest {
                 + "<link>http://example.test</link><description>Fixture</description>"
                 + "<item><guid>guid-1</guid><link>http://example.test/1</link>"
                 + "<title>One</title><description>One</description></item>"
+                + "</channel></rss>";
+        return new FeedFetchResult(200, xml, URL, null, null);
+    }
+
+    @Test
+    void recordsWindowSizeForEveryParsedDocument() {
+        poller.setFetchWindowRepository(fetchWindows);
+        FeedSource stored = storedSource();
+        when(sources.findByUrl(URL)).thenReturn(Optional.of(stored));
+        when(sources.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(fetcher.fetch(URL, OLD_ETAG, OLD_LAST_MODIFIED)).thenReturn(clean200TwoItems());
+        when(itemIngest.ingest(eq(stored), any(), any())).thenReturn(new ItemIngestResult("guid", true));
+
+        assertThat(poller.pollSingleSource(new Source("Fixture", URL))).isEqualTo(2);
+
+        ArgumentCaptor<FeedFetchWindow> captor = ArgumentCaptor.forClass(FeedFetchWindow.class);
+        verify(fetchWindows).save(captor.capture());
+        assertThat(captor.getValue().getSourceId()).isEqualTo(1L);
+        assertThat(captor.getValue().getWindowSize()).isEqualTo(2);
+    }
+
+    @Test
+    void pollSucceedsWhenWindowRepositoryUnset() {
+        FeedSource stored = storedSource();
+        when(sources.findByUrl(URL)).thenReturn(Optional.of(stored));
+        when(sources.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(fetcher.fetch(URL, OLD_ETAG, OLD_LAST_MODIFIED)).thenReturn(clean200());
+        when(itemIngest.ingest(eq(stored), any(), any())).thenReturn(new ItemIngestResult("guid-1", true));
+
+        assertThat(poller.pollSingleSource(new Source("Fixture", URL))).isEqualTo(1);
+    }
+
+    private FeedFetchResult clean200TwoItems() {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<rss version=\"2.0\"><channel><title>Fixture</title>"
+                + "<link>http://example.test</link><description>Fixture</description>"
+                + "<item><guid>guid-1</guid><link>http://example.test/1</link>"
+                + "<title>One</title><description>One</description></item>"
+                + "<item><guid>guid-2</guid><link>http://example.test/2</link>"
+                + "<title>Two</title><description>Two</description></item>"
                 + "</channel></rss>";
         return new FeedFetchResult(200, xml, URL, null, null);
     }
