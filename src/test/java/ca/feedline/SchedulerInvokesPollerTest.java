@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.anyString;
         "feed.cluster-bank.enabled=false",
         "feed.retention.enabled=false",
         "feed.fetch-window-cleanup.enabled=false",
+        "feed.instrument-backfill.enabled=false",
         "management.endpoint.health.group.readiness.include=readinessState"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

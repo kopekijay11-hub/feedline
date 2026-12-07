@@ -189,7 +189,10 @@ public class ClusterBankService {
         List<Long> itemIds = ms.stream().map(StoryClusterMember::getItemId).toList();
         String canonical = c.getId() + "|" + c.getRepresentativeItemId() + "|" + c.getFirstSeenAt() + "|"
                 + c.getLastSeenAt() + "|" + ms.size() + "|"
-                + itemIds.stream().map(String::valueOf).collect(Collectors.joining(","));
+                + itemIds.stream().map(String::valueOf).collect(Collectors.joining(","))
+                + "|"
+                + ms.stream().map(m -> m.getItemId() + ":" + instrumentsCsvOf(items.findById(m.getItemId()).orElse(null)))
+                        .collect(Collectors.joining(";"));
         String hash = sha256(canonical);
         Optional<ClusterBankVersion> latest = bank.findTopByClusterIdOrderByBankedAtDesc(c.getId());
         if (latest.isPresent() && hash.equals(latest.get().getStateHash()) && !latest.get().isVanished()) {
@@ -205,6 +208,7 @@ public class ClusterBankService {
         payload.put("lastSeenAt", iso(c.getLastSeenAt()));
         payload.put("sources", sortedSourceNames(ms));
         payload.put("categories", sortedCategories(ms));
+        payload.put("instruments", sortedInstruments(ms));
         payload.put("members", memberMaps(ms, tagsByUrl));
         String json = objectMapper.writeValueAsString(payload);
         ClusterBankVersion row = new ClusterBankVersion();
@@ -228,6 +232,37 @@ public class ClusterBankService {
             return null;
         }
         return items.findById(c.getRepresentativeItemId()).map(Item::getTitle).orElse(null);
+    }
+
+    static List<String> instrumentsListOf(Item item) {
+        if (item == null) {
+            return List.of();
+        }
+        return parseInstrumentsCsv(item.getExtractedInstruments());
+    }
+
+    static List<String> parseInstrumentsCsv(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (String part : csv.split(",")) {
+            String v = part == null ? "" : part.trim();
+            if (!v.isEmpty()) {
+                out.add(v);
+            }
+        }
+        if (out.isEmpty()) {
+            return List.of();
+        }
+        return List.copyOf(out);
+    }
+
+    private static String instrumentsCsvOf(Item item) {
+        if (item == null || item.getExtractedInstruments() == null) {
+            return "";
+        }
+        return item.getExtractedInstruments();
     }
 
     private List<String> sortedSourceNames(List<StoryClusterMember> ms) {
@@ -256,6 +291,15 @@ public class ClusterBankService {
         return new ArrayList<>(cats);
     }
 
+    private List<String> sortedInstruments(List<StoryClusterMember> ms) {
+        TreeSet<String> out = new TreeSet<>();
+        for (StoryClusterMember m : ms) {
+            Item it = items.findById(m.getItemId()).orElse(null);
+            out.addAll(instrumentsListOf(it));
+        }
+        return new ArrayList<>(out);
+    }
+
     private List<Map<String, Object>> memberMaps(List<StoryClusterMember> ms,
                                                  Map<String, List<String>> tagsByUrl) {
         List<Map<String, Object>> out = new ArrayList<>();
@@ -270,6 +314,7 @@ public class ClusterBankService {
             mm.put("category", sourceName == null ? null : categories.categoryForSourceName(sourceName));
             String url = source == null ? null : source.getUrl();
             mm.put("tags", url == null ? List.of() : tagsByUrl.getOrDefault(url, List.of()));
+            mm.put("instruments", instrumentsListOf(it));
             mm.put("publishedAt", iso(it == null ? null : it.getPublishedAt()));
             mm.put("fetchedAt", iso(it == null ? null : it.getFetchedAt()));
             mm.put("matchedRule", m.getMatchedRule());

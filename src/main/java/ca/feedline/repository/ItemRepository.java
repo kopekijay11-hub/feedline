@@ -43,4 +43,6 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
             )
             """, nativeQuery = true)
     int deleteFetchedBefore(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
+
+    List<Item> findFirst500ByExtractionVersionOrderByIdAsc(int version);
 }

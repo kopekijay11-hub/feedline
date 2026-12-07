@@ -51,6 +51,12 @@ public class Item {
     @Column(name = "fetched_at", nullable = false)
     private Instant fetchedAt;
 
+    @Column(name = "extracted_instruments", nullable = false, columnDefinition = "TEXT")
+    private String extractedInstruments = "";
+
+    @Column(name = "extraction_version", nullable = false)
+    private int extractionVersion = 0;
+
     public Item() {
     }
 
@@ -127,5 +133,21 @@ public class Item {
 
     public void setFetchedAt(Instant fetchedAt) {
         this.fetchedAt = fetchedAt;
+    }
+
+    public String getExtractedInstruments() {
+        return extractedInstruments;
+    }
+
+    public void setExtractedInstruments(String extractedInstruments) {
+        this.extractedInstruments = extractedInstruments;
+    }
+
+    public int getExtractionVersion() {
+        return extractionVersion;
+    }
+
+    public void setExtractionVersion(int extractionVersion) {
+        this.extractionVersion = extractionVersion;
     }
 }
