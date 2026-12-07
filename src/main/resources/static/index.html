@@ -87,6 +87,24 @@
               </div>
             </section>
       
+      <section class="panel panel-wide" aria-labelledby="officials-title" data-panel="officials">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Official Releases</p>
+            <h2 id="officials-title">Latest official releases</h2>
+            <p class="panel-help">Newest release from each central bank and official source. A card turns OVERDUE when its newest release is older than that source's expected interval.</p>
+          </div>
+          <div class="panel-meta">
+            <span id="officials-state" class="panel-state state-empty" role="status">Loading</span>
+            <span id="officials-summary" class="muted">GET /api/v1/items?sources=…&amp;size=1&amp;sort=recent</span>
+          </div>
+        </div>
+        <div id="officials-error" class="inline-error hidden" role="alert"></div>
+        <div id="officials-body" class="officials-grid">
+          <p class="empty">Loading official releases&hellip;</p>
+        </div>
+      </section>
+
       <section class="panel panel-wide" aria-labelledby="items-title" data-panel="items">
               <div class="panel-head">
                 <div>
@@ -306,5 +324,6 @@
   <script src="/view.js" defer></script>
   <script src="/subscribe.js" defer></script>
   <script src="/status.js" defer></script>
+  <script src="/officials.js" defer></script>
 </body>
 </html>

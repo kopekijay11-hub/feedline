@@ -1,0 +1,9 @@
+{
+  "Federal Reserve Press Releases": { "intervalDays": 30, "note": "default: fewer than 3 releases in window" },
+  "Bank of Canada Press Releases": { "intervalDays": 30, "note": "default: fewer than 3 releases in window" },
+  "ECB Press Releases": { "intervalDays": 7, "note": "2x median release gap (0.25d), Nov 26-Dec 6; clamped to 7d minimum" },
+  "Bank of England News": { "intervalDays": 7, "note": "2x median release gap (0.62d), Nov 26-Dec 6; clamped to 7d minimum" },
+  "Bank of Japan News": { "intervalDays": 7, "note": "2x median release gap (0.00d), Nov 26-Dec 6; clamped to 7d minimum" },
+  "SNB News": { "intervalDays": 7, "note": "2x median release gap (0.04d), Nov 26-Dec 6; clamped to 7d minimum" },
+  "RBA Media Releases": { "intervalDays": 30, "note": "default: fewer than 3 releases in window" }
+}

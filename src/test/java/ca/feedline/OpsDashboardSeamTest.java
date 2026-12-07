@@ -200,6 +200,37 @@ class OpsDashboardSeamTest {
     }
 
     @Test
+    void officialsLaneAssetsPresent() throws Exception {
+        String html = mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("data-panel=\"officials\"");
+        assertThat(html).contains("id=\"officials-body\"");
+        assertThat(html).contains("/officials.js");
+
+        String calendar = mockMvc.perform(get("/release-calendar.json"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(calendar).contains("Federal Reserve Press Releases");
+        assertThat(calendar).contains("RBA Media Releases");
+        assertThat(calendar).contains("intervalDays");
+
+        String officialsJs = mockMvc.perform(get("/officials.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(officialsJs).contains("officials-body");
+        assertThat(officialsJs).contains("/release-calendar.json");
+        assertThat(officialsJs).contains("/api/v1/sources/health");
+
+        String css = mockMvc.perform(get("/ops.css"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(css).contains(".officials-grid");
+        assertThat(css).contains(".official-card");
+    }
+
+    @Test
     void explorerSearchIgnoresWindowButRanksMatches() throws Exception {
         String js = mockMvc.perform(get("/ops.js"))
                 .andExpect(status().isOk())
