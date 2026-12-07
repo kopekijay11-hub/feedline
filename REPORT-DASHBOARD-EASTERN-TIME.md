@@ -85,7 +85,7 @@ Rule honored: STORED and WIRE formats stay UTC (published_at/fetched_at in DB, I
 ## Verdict
 - BASE: aaff064 verified
 - CODE SHA: 3dfe2e1
-- REPORT SHA: b704daf (parent = code SHA 3dfe2e1)
+- REPORT SHA: this commit (parent = 45cb927; one-line correction of the REPORT SHA line — code, tests, and verdicts unchanged)
 - VERIFY: 286 run, 0 failures, 0 errors, SpotBugs 0 — BUILD SUCCESS
 - TIMES: Eastern (EST/EDT via Intl, America/Toronto) — UTC display rendering removed
 - CLICK TEST GATE: dashboard times read Eastern (operator check after relaunch)
