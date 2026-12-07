@@ -1,0 +1,208 @@
+{
+  "AUDCAD": [
+    "audcad",
+    "aud/cad",
+    "aud-cad"
+  ],
+  "AUDUSD": [
+    "audusd",
+    "aud/usd",
+    "aud-usd"
+  ],
+  "CADCHF": [
+    "cadchf",
+    "cad/chf",
+    "cad-chf"
+  ],
+  "CADJPY": [
+    "cadjpy",
+    "cad/jpy",
+    "cad-jpy"
+  ],
+  "CADNOK": [
+    "cadnok",
+    "cad/nok",
+    "cad-nok"
+  ],
+  "CADSEK": [
+    "cadsek",
+    "cad/sek",
+    "cad-sek"
+  ],
+  "COPPER": [
+    "copper"
+  ],
+  "CORN": [
+    "corn"
+  ],
+  "EURCAD": [
+    "eurcad",
+    "eur/cad",
+    "eur-cad"
+  ],
+  "EURUSD": [
+    "eurusd",
+    "eur/usd",
+    "eur-usd"
+  ],
+  "FEEDBEEF": [
+    "feedbeef",
+    "feeder cattle"
+  ],
+  "GASOLINE": [
+    "gasoline",
+    "rbob gasoline",
+    "rbob"
+  ],
+  "GBPCAD": [
+    "gbpcad",
+    "gbp/cad",
+    "gbp-cad"
+  ],
+  "GBPUSD": [
+    "gbpusd",
+    "gbp/usd",
+    "gbp-usd"
+  ],
+  "GER40": [
+    "ger40",
+    "dax",
+    "dax 40",
+    "dax40",
+    "de40"
+  ],
+  "GOLD": [
+    "gold",
+    "xauusd",
+    "xau/usd",
+    "xau-usd"
+  ],
+  "HEATOIL": [
+    "heatoil",
+    "heating oil",
+    "heatingoil"
+  ],
+  "JPN225": [
+    "jpn225",
+    "nikkei",
+    "nikkei 225",
+    "nikkei225",
+    "jp225"
+  ],
+  "LEANHOGS": [
+    "leanhogs",
+    "lean hogs"
+  ],
+  "LIVEBEEF": [
+    "livebeef",
+    "live cattle"
+  ],
+  "LSGOIL": [
+    "lsgoil",
+    "gasoil",
+    "low sulfur gasoil",
+    "low sulphur gasoil"
+  ],
+  "NDAQ100": [
+    "ndaq100",
+    "nasdaq 100",
+    "nasdaq100",
+    "nasdaq-100",
+    "ndx",
+    "us100"
+  ],
+  "NZDCAD": [
+    "nzdcad",
+    "nzd/cad",
+    "nzd-cad"
+  ],
+  "NZDUSD": [
+    "nzdusd",
+    "nzd/usd",
+    "nzd-usd"
+  ],
+  "PALLADIUM": [
+    "palladium",
+    "xpdusd",
+    "xpd/usd",
+    "xpd-usd"
+  ],
+  "PLATINUM": [
+    "platinum",
+    "xptusd",
+    "xpt/usd",
+    "xpt-usd"
+  ],
+  "SILVER": [
+    "silver",
+    "xagusd",
+    "xag/usd",
+    "xag-usd"
+  ],
+  "SOYBEAN": [
+    "soybean",
+    "soybeans"
+  ],
+  "SPX500": [
+    "spx500",
+    "s&p 500",
+    "s&p500",
+    "sp500",
+    "us500",
+    "spx"
+  ],
+  "UK100": [
+    "uk100",
+    "ftse 100",
+    "ftse100",
+    "ftse"
+  ],
+  "UKOIL": [
+    "ukoil",
+    "brent",
+    "brent crude",
+    "uk crude"
+  ],
+  "US2000": [
+    "us2000",
+    "russell 2000",
+    "russell2000"
+  ],
+  "US30": [
+    "us30",
+    "djia",
+    "dow30",
+    "dow 30"
+  ],
+  "USDCAD": [
+    "usdcad",
+    "usd/cad",
+    "usd-cad"
+  ],
+  "USDCHF": [
+    "usdchf",
+    "usd/chf",
+    "usd-chf"
+  ],
+  "USDJPY": [
+    "usdjpy",
+    "usd/jpy",
+    "usd-jpy"
+  ],
+  "USNATGAS": [
+    "usnatgas",
+    "natural gas",
+    "natgas",
+    "nat gas",
+    "henry hub"
+  ],
+  "USOIL": [
+    "usoil",
+    "wti",
+    "wti crude",
+    "us crude"
+  ],
+  "WHEAT": [
+    "wheat"
+  ]
+}

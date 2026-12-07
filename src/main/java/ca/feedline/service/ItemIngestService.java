@@ -47,6 +47,7 @@ public class ItemIngestService {
     private final boolean outboxEnabled;
     private final TransactionTemplate txTemplate;
     private FeedlineMetrics metrics;
+    private InstrumentExtractionService instrumentExtraction;
 
     @Autowired
     public ItemIngestService(FeedNormalizer normalizer, ItemRepository items, FeedSourceRepository feedSources,
@@ -82,6 +83,12 @@ public class ItemIngestService {
         }
     }
 
+    @Autowired(required = false)
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Spring injection")
+    public void setInstrumentExtractionService(InstrumentExtractionService service) {
+        this.instrumentExtraction = service;
+    }
+
     public ItemIngestResult ingest(FeedSource source, SyndEntry entry, Instant fetchedAt) {
         String guid;
         try {
@@ -99,6 +106,10 @@ public class ItemIngestService {
                         metrics.recordIngestDuplicate();
                     }
                     return new ItemIngestResult(guid, false);
+                }
+                if (instrumentExtraction != null) {
+                    item.setExtractedInstruments(String.join(",", instrumentExtraction.extract(item.getTitle(), item.getSummary())));
+                    item.setExtractionVersion(InstrumentExtractionService.VERSION);
                 }
                 items.saveAndFlush(item);
                 if (outboxEnabled) {
