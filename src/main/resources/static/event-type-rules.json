@@ -1,0 +1,48 @@
+{
+  "precedence": [
+    "RATE_DECISION",
+    "CENTRAL_BANK_MINUTES",
+    "GDP_RELEASE",
+    "EMPLOYMENT_DATA",
+    "MERGER_ACQUISITION"
+  ],
+  "rules": {
+    "RATE_DECISION": [
+      "maintains the policy rate",
+      "raises the policy rate",
+      "cuts the policy rate",
+      "lowers the policy rate",
+      "increases the policy rate",
+      "held its target for the overnight rate",
+      "holds its target for the overnight rate",
+      "raises its target for the overnight rate",
+      "lowers its target for the overnight rate",
+      "increases its target for the overnight rate"
+    ],
+    "CENTRAL_BANK_MINUTES": [
+      "minutes of the board's discount rate meetings",
+      "minutes of the federal open market committee",
+      "fomc minutes"
+    ],
+    "GDP_RELEASE": [
+      "gross domestic product"
+    ],
+    "EMPLOYMENT_DATA": [
+      "labour force survey",
+      "labor force survey",
+      "nonfarm payrolls",
+      "non-farm payrolls",
+      "payroll employment",
+      "job vacancies",
+      "employment insurance"
+    ],
+    "MERGER_ACQUISITION": [
+      "acquisition",
+      "acquisitions",
+      "merger",
+      "agreed to acquire",
+      "in talks to buy",
+      "deal to buy"
+    ]
+  }
+}

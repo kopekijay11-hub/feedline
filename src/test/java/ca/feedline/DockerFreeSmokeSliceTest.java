@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "feed.outbox.cleanup.enabled=false",
         "feed.fetch-window-cleanup.enabled=false",
         "feed.instrument-backfill.enabled=false",
+        "feed.event-type-backfill.enabled=false",
         "feed.poll-delay=86400000",
         "management.endpoint.health.group.readiness.include=readinessState"
 })
