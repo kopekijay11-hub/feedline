@@ -9,6 +9,9 @@ import ca.feedline.repository.ItemRepository;
 import ca.feedline.repository.StoryClusterMemberRepository;
 import ca.feedline.repository.StoryClusterRepository;
 import ca.feedline.service.StoryClusterService;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -18,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
+import org.slf4j.LoggerFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,6 +31,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -74,7 +80,7 @@ class StoryClusterSeamTest {
     private StoryClusterMemberRepository members;
 
     private final ObjectMapper mapper = new ObjectMapper();
-    private final Instant base = Instant.parse("2026-01-01T12:00:00Z");
+    private final Instant base = Instant.now();
 
     @BeforeEach
     @AfterEach
@@ -260,6 +266,71 @@ class StoryClusterSeamTest {
         pass();
         assertThat(clusters.findAll().size()).isEqualTo(clusters1);
         assertThat(members.findAll().size()).isEqualTo(members1);
+    }
+
+    @Test
+    void windowPreFilterBoundsSubjectsAndClusters() {
+        FeedSource a = src("Alpha Outlet");
+        FeedSource b = src("Beta Outlet");
+        FeedSource c = src("Gamma Outlet");
+        FeedSource d = src("Delta Outlet");
+        FeedSource e = src("Epsilon Outlet");
+        FeedSource f = src("Zeta Outlet");
+        Instant now = Instant.now();
+
+        // in-window pair: should form a cluster exactly as before
+        it(a, "g-in-1", "shared in window headline", "summary", now.minusSeconds(3600));
+        it(b, "g-in-2", "shared in window headline", "summary", now.minusSeconds(1800));
+
+        // far out-of-window pair: would cluster today, must not even be considered
+        Item out1 = it(c, "g-out-1", "shared out of window headline", "summary", now.minusSeconds(200 * 3600));
+        Item out2 = it(d, "g-out-2", "shared out of window headline", "summary", now.minusSeconds(199 * 3600));
+
+        // existing in-window cluster plus an in-window item that should join it
+        Item existingMember = it(e, "g-ex-1", "existing cluster headline", "summary", now.minusSeconds(3600));
+        Item joiner = it(f, "g-ex-2", "existing cluster headline", "summary", now.minusSeconds(600));
+
+        StoryCluster existing = new StoryCluster();
+        existing.setRepresentativeItemId(existingMember.getId());
+        existing.setCreatedAt(existingMember.getFetchedAt());
+        existing.setFirstSeenAt(existingMember.getFetchedAt());
+        existing.setLastSeenAt(existingMember.getFetchedAt());
+        clusters.save(existing);
+        StoryClusterMember em = new StoryClusterMember();
+        em.setClusterId(existing.getId());
+        em.setItemId(existingMember.getId());
+        em.setMatchedRule("R1");
+        em.setSimilarity(1.0);
+        em.setJoinedAt(now);
+        members.save(em);
+
+        Logger logger = (Logger) LoggerFactory.getLogger(StoryClusterService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            pass();
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+
+        // In-window behaviour preserved: the pair formed a cluster and the
+        // joiner joined the existing in-window cluster (two clusters, four members).
+        assertThat(clusters.findAll()).hasSize(2);
+        assertThat(members.findByClusterId(existing.getId())).hasSize(2);
+
+        // Out-of-window items were never considered.
+        Set<Long> memberItemIds = members.findAll().stream()
+                .map(StoryClusterMember::getItemId).collect(Collectors.toSet());
+        assertThat(memberItemIds).doesNotContain(out1.getId(), out2.getId());
+
+        // Items considered equals the in-window unclustered count: in-1, in-2, joiner.
+        String completion = appender.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .filter(m -> m.startsWith("Story cluster pass completed"))
+                .findFirst().orElseThrow();
+        assertThat(completion).contains("items considered: 3");
     }
 
     @Test

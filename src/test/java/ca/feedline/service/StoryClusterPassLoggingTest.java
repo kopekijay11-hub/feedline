@@ -31,7 +31,7 @@ class StoryClusterPassLoggingTest {
             ItemRepository items = Mockito.mock(ItemRepository.class);
             StoryClusterRepository clusters = Mockito.mock(StoryClusterRepository.class);
             StoryClusterMemberRepository members = Mockito.mock(StoryClusterMemberRepository.class);
-            Instant now = Instant.parse("2026-11-25T00:00:00Z");
+            Instant now = Instant.now();
             FeedSource a = new FeedSource("Alpha", "http://example/alpha");
             FeedSource b = new FeedSource("Beta", "http://example/beta");
             Item first = new Item(a, "g-a", "http://example/g-a", "alpha beta gamma delta", "summary", now, now);
