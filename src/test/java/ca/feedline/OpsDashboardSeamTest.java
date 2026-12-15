@@ -131,10 +131,24 @@ class OpsDashboardSeamTest {
     void mostPublishedPanelAndImportanceAssetsPresent() throws Exception {
         String html = mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(html).contains("Most published");
         assertThat(html).contains("id=\"published-body\"");
         assertThat(html).contains("<th>Score</th>");
+        assertThat(html).contains("Top stories — same story, many sources");
+
+        int topStoriesPanel = html.indexOf("data-panel=\"clusters\"");
+        int explorerPanel = html.indexOf("data-panel=\"items\"");
+        int officialsPanel = html.indexOf("data-panel=\"officials\"");
+        int importancePanel = html.indexOf("data-panel=\"importance\"");
+        int publishedPanel = html.indexOf("data-panel=\"published\"");
+        int subscribePanel = html.indexOf("data-panel=\"subscribe\"");
+        assertThat(topStoriesPanel).isGreaterThanOrEqualTo(0);
+        assertThat(explorerPanel).isGreaterThan(topStoriesPanel);
+        assertThat(officialsPanel).isGreaterThan(explorerPanel);
+        assertThat(importancePanel).isGreaterThan(officialsPanel);
+        assertThat(publishedPanel).isGreaterThan(importancePanel);
+        assertThat(subscribePanel).isGreaterThan(publishedPanel);
 
         String js = mockMvc.perform(get("/ops.js"))
                 .andExpect(status().isOk())
@@ -142,6 +156,13 @@ class OpsDashboardSeamTest {
         assertThat(js).contains("sort=published");
         assertThat(js).contains("loadPublished");
         assertThat(js).contains("importanceScore");
+        assertThat(js).contains("/api/v1/clusters?sinceHours=48&sort=recent");
+        assertThat(js).contains("/api/v1/clusters?sinceHours=48&sort=importance");
+        int importanceLoader = js.indexOf("async function loadImportance");
+        assertThat(importanceLoader).isGreaterThanOrEqualTo(0);
+        assertThat(js.indexOf("sort=recent")).isLessThan(importanceLoader);
+        assertThat(js.substring(importanceLoader, js.indexOf("async function loadPublished")))
+                .contains("importanceScore");
     }
 
     @Test

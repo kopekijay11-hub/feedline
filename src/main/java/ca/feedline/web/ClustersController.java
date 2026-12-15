@@ -35,14 +35,17 @@ public class ClustersController {
     @ApiResponse(responseCode = "400", description = "invalid sort", content = @Content(mediaType = "application/problem+json"))
     public ResponseEntity<?> list(
             @Parameter(description = "Hours back to include") @RequestParam(name = "sinceHours", required = false) Integer sinceHours,
-            @Parameter(description = "Ordering: importance (default) or published")
+            @Parameter(description = "Ordering: importance (default), published, or recent")
             @RequestParam(name = "sort", required = false) String sort) {
         String order = (sort == null || sort.isBlank()) ? StoryClusterService.SORT_IMPORTANCE : sort;
-        if (!StoryClusterService.SORT_IMPORTANCE.equals(order) && !StoryClusterService.SORT_PUBLISHED.equals(order)) {
+        if (!StoryClusterService.SORT_IMPORTANCE.equals(order)
+                && !StoryClusterService.SORT_PUBLISHED.equals(order)
+                && !StoryClusterService.SORT_RECENT.equals(order)) {
             ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
             problem.setTitle("Invalid sort");
             problem.setDetail("Accepted values: " + StoryClusterService.SORT_IMPORTANCE
-                    + ", " + StoryClusterService.SORT_PUBLISHED);
+                    + ", " + StoryClusterService.SORT_PUBLISHED
+                    + ", " + StoryClusterService.SORT_RECENT);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                     .body(problem);
