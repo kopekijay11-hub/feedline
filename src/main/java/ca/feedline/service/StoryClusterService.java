@@ -474,6 +474,7 @@ public class StoryClusterService {
 
     public static final String SORT_IMPORTANCE = "importance";
     public static final String SORT_PUBLISHED = "published";
+    public static final String SORT_RECENT = "recent";
 
     @Transactional(readOnly = true)
     public List<ClusterSummaryDto> listClusters(int sinceHours, String sort) {
@@ -527,6 +528,22 @@ public class StoryClusterService {
                     return cmp;
                 }
                 cmp = b.lastSeenAt().compareTo(a.lastSeenAt());
+                if (cmp != 0) {
+                    return cmp;
+                }
+                return Long.compare(b.id(), a.id());
+            });
+        } else if (SORT_RECENT.equals(sort)) {
+            out.sort((a, b) -> {
+                int cmp = b.lastSeenAt().compareTo(a.lastSeenAt());
+                if (cmp != 0) {
+                    return cmp;
+                }
+                cmp = Integer.compare(b.sourceNames().size(), a.sourceNames().size());
+                if (cmp != 0) {
+                    return cmp;
+                }
+                cmp = Integer.compare(b.memberCount(), a.memberCount());
                 if (cmp != 0) {
                     return cmp;
                 }

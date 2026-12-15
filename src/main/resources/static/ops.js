@@ -22,6 +22,7 @@
       sources: { lastUpdated: null, hasData: false },
       items: { lastUpdated: null, hasData: false },
       clusters: { lastUpdated: null, hasData: false },
+      importance: { lastUpdated: null, hasData: false },
       published: { lastUpdated: null, hasData: false },
       admin: { lastUpdated: null, hasData: false },
     },
@@ -62,6 +63,10 @@
     clustersState: el('clusters-state'),
     clustersSummary: el('clusters-summary'),
     clustersError: el('clusters-error'),
+    importanceBody: el('importance-body'),
+    importanceState: el('importance-state'),
+    importanceSummary: el('importance-summary'),
+    importanceError: el('importance-error'),
     publishedBody: el('published-body'),
     publishedState: el('published-state'),
     publishedSummary: el('published-summary'),
@@ -713,7 +718,7 @@
   async function loadClusters(auto = false) {
     if (!auto) setPanelState('clusters', 'loading', 'Loading…');
     try {
-      const data = await fetchJson('/api/v1/clusters?sinceHours=48');
+      const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=recent');
       const clusters = Array.isArray(data) ? data : [];
       const wrap = ui.clustersBody.closest('.table-wrap');
       preserveScroll(wrap, () => {
@@ -723,13 +728,12 @@
           const sources = shown.map(n => esc(n)).join(', ') + (more > 0 ? ` +${more} more` : '');
           return `<tr data-cluster-id="${esc(c.id)}">
             <td><div>${esc(c.representativeTitle || '—')}</div></td>
-            <td class="mono">${esc(fmtNumber(c.importanceScore))}</td>
             <td class="mono">${esc(fmtNumber(c.memberCount))} reports</td>
             <td>${sources}</td>
             <td>${fmtTime(c.lastSeenAt)}</td>
             <td><button class="cluster-toggle" data-cluster-id="${esc(c.id)}" type="button">Show members</button></td>
           </tr>`;
-        }).join('') : '<tr><td colspan="6" class="empty">No clusters in the last 48 hours.</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="empty">No clusters in the last 48 hours.</td></tr>';
       });
       ui.clustersBody.querySelectorAll('.cluster-toggle').forEach(btn => {
         btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), ui.clustersBody));
@@ -754,9 +758,61 @@
         setPanelState('clusters', 'stale', `Last updated ${fmtClock(state.panel.clusters.lastUpdated)} — refresh failed`);
         showError(ui.clustersError, err);
       } else {
-        ui.clustersBody.innerHTML = '<tr><td colspan="6" class="empty">Failed to load clusters.</td></tr>';
+        ui.clustersBody.innerHTML = '<tr><td colspan="5" class="empty">Failed to load clusters.</td></tr>';
         setPanelState('clusters', 'error', 'Error');
         showError(ui.clustersError, err);
+      }
+      throw err;
+    }
+  }
+
+  async function loadImportance(auto = false) {
+    if (!auto) setPanelState('importance', 'loading', 'Loading…');
+    try {
+      const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=importance');
+      const clusters = Array.isArray(data) ? data : [];
+      const wrap = ui.importanceBody.closest('.table-wrap');
+      preserveScroll(wrap, () => {
+        ui.importanceBody.innerHTML = clusters.length ? clusters.map(c => {
+          const more = Math.max(0, (c.sourceNames || []).length - 4);
+          const shown = (c.sourceNames || []).slice(0, 4);
+          const sources = shown.map(n => esc(n)).join(', ') + (more > 0 ? ` +${more} more` : '');
+          return `<tr data-cluster-id="${esc(c.id)}">
+            <td><div>${esc(c.representativeTitle || '—')}</div></td>
+            <td class="mono">${esc(fmtNumber(c.importanceScore))}</td>
+            <td class="mono">${esc(fmtNumber(c.memberCount))} reports</td>
+            <td>${sources}</td>
+            <td>${fmtTime(c.lastSeenAt)}</td>
+            <td><button class="cluster-toggle" data-cluster-id="${esc(c.id)}" type="button">Show members</button></td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="6" class="empty">No clusters in the last 48 hours.</td></tr>';
+      });
+      ui.importanceBody.querySelectorAll('.cluster-toggle').forEach(btn => {
+        btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), ui.importanceBody));
+      });
+      // re-expand a previously expanded cluster if it is still present
+      if (state.expandedCluster != null && clusters.some(c => c.id != null && c.id.toString() === String(state.expandedCluster))) {
+        const c = clusters.find(x => x.id != null && x.id.toString() === String(state.expandedCluster));
+        toggleCluster(String(c.id), ui.importanceBody);
+      }
+      clearError(ui.importanceError);
+      const now = new Date();
+      state.panel.importance.lastUpdated = now;
+      state.panel.importance.hasData = true;
+      if (clusters.length === 0) {
+        setPanelState('importance', 'empty', 'Empty — no clusters');
+      } else {
+        setPanelState('importance', 'ready', `Last updated ${fmtClock(now)} — ${clusters.length} clusters`);
+      }
+      return true;
+    } catch (err) {
+      if (state.panel.importance.hasData) {
+        setPanelState('importance', 'stale', `Last updated ${fmtClock(state.panel.importance.lastUpdated)} — refresh failed`);
+        showError(ui.importanceError, err);
+      } else {
+        ui.importanceBody.innerHTML = '<tr><td colspan="6" class="empty">Failed to load clusters.</td></tr>';
+        setPanelState('importance', 'error', 'Error');
+        showError(ui.importanceError, err);
       }
       throw err;
     }
@@ -1014,6 +1070,7 @@
          if (adminFocused || tableFocused || state.adminBusy) return;
         loadHealth(true).catch(() => {});
         loadClusters(true).catch(() => {});
+        loadImportance(true).catch(() => {});
         loadPublished(true).catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
       }, 15000);
@@ -1048,6 +1105,7 @@
   ui.refreshAll.addEventListener('click', () => {
     loadHealth(false).catch(() => {});
     loadClusters(false).catch(() => {});
+    loadImportance(false).catch(() => {});
     loadPublished(false).catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
     if (state.adminKey) loadPoison(false).catch(() => {});
@@ -1150,6 +1208,7 @@
     updateOverallStatus();
     loadItems(null, null).catch(() => {});
     loadClusters().catch(() => {});
+    loadImportance().catch(() => {});
     loadPublished().catch(() => {});
   })();
 })();

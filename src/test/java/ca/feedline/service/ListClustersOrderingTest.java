@@ -91,6 +91,50 @@ class ListClustersOrderingTest {
         c.setRepresentativeItemId(id * 1000);
     }
 
+    private void clusterWithSources(long id, Instant lastSeen, String... sourceNames) {
+        StoryCluster c = new StoryCluster();
+        c.setId(id);
+        c.setCreatedAt(lastSeen);
+        c.setFirstSeenAt(lastSeen);
+        c.setLastSeenAt(lastSeen);
+        c.setImportanceScore(0);
+        c.setImportanceVersion(ImportanceScoreService.VERSION);
+        clusters.add(c);
+        for (int i = 0; i < sourceNames.length; i++) {
+            long itemId = id * 1000 + i;
+            Item item = new Item(new FeedSource(sourceNames[i], "https://example.test/" + itemId),
+                    "guid-" + itemId, "https://example.test/" + itemId, "title " + itemId, "summary",
+                    lastSeen, lastSeen);
+            item.setId(itemId);
+            items.put(itemId, item);
+            StoryClusterMember m = new StoryClusterMember();
+            m.setClusterId(id);
+            m.setItemId(itemId);
+            m.setMatchedRule("R1");
+            m.setSimilarity(1.0);
+            m.setJoinedAt(lastSeen);
+            members.add(m);
+        }
+        c.setRepresentativeItemId(id * 1000);
+    }
+
+    @Test
+    void recentSortOrdersByLastSeenThenSourceCountThenMemberCountThenId() {
+        Instant t = NOW.minusSeconds(3600);
+        clusterWithSources(10L, t.minusSeconds(60), "Old");
+        clusterWithSources(50L, t.plusSeconds(60), "Fresh");
+        clusterWithSources(31L, t, "A", "A", "B");
+        clusterWithSources(30L, t, "A", "B");
+        clusterWithSources(20L, t, "Solo", "Solo");
+        clusterWithSources(41L, t, "Solo");
+        clusterWithSources(40L, t, "Solo");
+
+        List<ClusterSummaryDto> out = service().listClusters(48, "recent");
+
+        assertThat(out).extracting(ClusterSummaryDto::id)
+                .containsExactly(50L, 31L, 30L, 20L, 41L, 40L, 10L);
+    }
+
     @Test
     void freshImportantStoryTopsStaleMoreImportantStory() {
         cluster(1L, NOW.minusSeconds(30 * 3600), 200, 1, "Stale");
@@ -135,6 +179,6 @@ class ListClustersOrderingTest {
         assertThat(response.getBody()).isInstanceOf(ProblemDetail.class);
         ProblemDetail problem = (ProblemDetail) response.getBody();
         assertThat(problem.getTitle()).isEqualTo("Invalid sort");
-        assertThat(problem.getDetail()).contains("importance").contains("published");
+        assertThat(problem.getDetail()).contains("importance").contains("published").contains("recent");
     }
 }
