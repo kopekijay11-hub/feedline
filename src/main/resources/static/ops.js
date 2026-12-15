@@ -22,6 +22,7 @@
       sources: { lastUpdated: null, hasData: false },
       items: { lastUpdated: null, hasData: false },
       clusters: { lastUpdated: null, hasData: false },
+      published: { lastUpdated: null, hasData: false },
       admin: { lastUpdated: null, hasData: false },
     },
     expandedCluster: null,
@@ -61,6 +62,10 @@
     clustersState: el('clusters-state'),
     clustersSummary: el('clusters-summary'),
     clustersError: el('clusters-error'),
+    publishedBody: el('published-body'),
+    publishedState: el('published-state'),
+    publishedSummary: el('published-summary'),
+    publishedError: el('published-error'),
     itemsPageMeta: el('items-page-meta'),
     itemsPrev: el('items-prev'),
     itemsNext: el('items-next'),
@@ -718,20 +723,21 @@
           const sources = shown.map(n => esc(n)).join(', ') + (more > 0 ? ` +${more} more` : '');
           return `<tr data-cluster-id="${esc(c.id)}">
             <td><div>${esc(c.representativeTitle || '—')}</div></td>
+            <td class="mono">${esc(fmtNumber(c.importanceScore))}</td>
             <td class="mono">${esc(fmtNumber(c.memberCount))} reports</td>
             <td>${sources}</td>
             <td>${fmtTime(c.lastSeenAt)}</td>
             <td><button class="cluster-toggle" data-cluster-id="${esc(c.id)}" type="button">Show members</button></td>
           </tr>`;
-        }).join('') : '<tr><td colspan="5" class="empty">No clusters in the last 48 hours.</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="empty">No clusters in the last 48 hours.</td></tr>';
       });
       ui.clustersBody.querySelectorAll('.cluster-toggle').forEach(btn => {
-        btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id')));
+        btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), ui.clustersBody));
       });
       // re-expand a previously expanded cluster if it is still present
       if (state.expandedCluster != null && clusters.some(c => c.id != null && c.id.toString() === String(state.expandedCluster))) {
         const c = clusters.find(x => x.id != null && x.id.toString() === String(state.expandedCluster));
-        toggleCluster(String(c.id));
+        toggleCluster(String(c.id), ui.clustersBody);
       }
       clearError(ui.clustersError);
       const now = new Date();
@@ -748,7 +754,7 @@
         setPanelState('clusters', 'stale', `Last updated ${fmtClock(state.panel.clusters.lastUpdated)} — refresh failed`);
         showError(ui.clustersError, err);
       } else {
-        ui.clustersBody.innerHTML = '<tr><td colspan="5" class="empty">Failed to load clusters.</td></tr>';
+        ui.clustersBody.innerHTML = '<tr><td colspan="6" class="empty">Failed to load clusters.</td></tr>';
         setPanelState('clusters', 'error', 'Error');
         showError(ui.clustersError, err);
       }
@@ -756,25 +762,73 @@
     }
   }
 
-  function collapseCluster() {
-    const prev = ui.clustersBody.querySelector('tr[data-members-for]');
+  async function loadPublished(auto = false) {
+    if (!auto) setPanelState('published', 'loading', 'Loading…');
+    try {
+      const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=published');
+      const clusters = Array.isArray(data) ? data : [];
+      const wrap = ui.publishedBody.closest('.table-wrap');
+      preserveScroll(wrap, () => {
+        ui.publishedBody.innerHTML = clusters.length ? clusters.map(c => {
+          const more = Math.max(0, (c.sourceNames || []).length - 4);
+          const shown = (c.sourceNames || []).slice(0, 4);
+          const sources = shown.map(n => esc(n)).join(', ') + (more > 0 ? ` +${more} more` : '');
+          return `<tr data-cluster-id="${esc(c.id)}">
+            <td><div>${esc(c.representativeTitle || '—')}</div></td>
+            <td class="mono">${esc(fmtNumber(c.memberCount))} reports</td>
+            <td>${sources}</td>
+            <td>${fmtTime(c.lastSeenAt)}</td>
+            <td><button class="cluster-toggle" data-cluster-id="${esc(c.id)}" type="button">Show members</button></td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="5" class="empty">No clusters in the last 48 hours.</td></tr>';
+      });
+      ui.publishedBody.querySelectorAll('.cluster-toggle').forEach(btn => {
+        btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), ui.publishedBody));
+      });
+      clearError(ui.publishedError);
+      const now = new Date();
+      state.panel.published.lastUpdated = now;
+      state.panel.published.hasData = true;
+      if (clusters.length === 0) {
+        setPanelState('published', 'empty', 'Empty — no clusters');
+      } else {
+        setPanelState('published', 'ready', `Last updated ${fmtClock(now)} — ${clusters.length} clusters`);
+      }
+      return true;
+    } catch (err) {
+      if (state.panel.published.hasData) {
+        setPanelState('published', 'stale', `Last updated ${fmtClock(state.panel.published.lastUpdated)} — refresh failed`);
+        showError(ui.publishedError, err);
+      } else {
+        ui.publishedBody.innerHTML = '<tr><td colspan="5" class="empty">Failed to load clusters.</td></tr>';
+        setPanelState('published', 'error', 'Error');
+        showError(ui.publishedError, err);
+      }
+      throw err;
+    }
+  }
+
+  function collapseCluster(tbody) {
+    if (!tbody) return;
+    const prev = tbody.querySelector('tr[data-members-for]');
     if (prev) prev.remove();
     state.expandedCluster = null;
-    const btn = ui.clustersBody.querySelector('.cluster-toggle');
+    const btn = tbody.querySelector('.cluster-toggle');
     if (btn) btn.textContent = 'Show members';
   }
 
-  async function toggleCluster(id) {
-    if (!id) return;
-    if (state.expandedCluster === id) {
-      collapseCluster();
+  async function toggleCluster(id, tbody) {
+    if (!id || !tbody) return;
+    const row = tbody.querySelector(`tr[data-cluster-id="${id}"]`);
+    if (row && row.nextElementSibling && row.nextElementSibling.matches('tr[data-members-for]')) {
+      collapseCluster(tbody);
       return;
     }
-    collapseCluster();
+    collapseCluster(tbody);
     state.expandedCluster = id;
-    const row = ui.clustersBody.querySelector(`tr[data-cluster-id="${id}"]`);
     if (!row) return;
     const btn = row.querySelector('.cluster-toggle');
+    const errorEl = tbody.closest('[data-panel]')?.querySelector('.inline-error') || ui.clustersError;
     let members = state.clusterMembersCache.get(id);
     if (members == null) {
       try {
@@ -782,13 +836,14 @@
         members = Array.isArray(data.members) ? data.members : [];
         state.clusterMembersCache.set(id, members);
       } catch (err) {
-        showError(ui.clustersError, err);
+        showError(errorEl, err);
         state.expandedCluster = null;
         if (btn) btn.textContent = 'Show members';
         return;
       }
     }
-    row.insertAdjacentHTML('afterend', `<tr data-members-for="${esc(id)}"><td colspan="5"><div class="cluster-members">${clusterMembersHtml(members)}</div></td></tr>`);
+    const span = tbody.closest('table')?.querySelectorAll('thead th').length || 5;
+    row.insertAdjacentHTML('afterend', `<tr data-members-for="${esc(id)}"><td colspan="${span}"><div class="cluster-members">${clusterMembersHtml(members)}</div></td></tr>`);
     if (btn) btn.textContent = 'Hide members';
   }
 
@@ -959,6 +1014,7 @@
          if (adminFocused || tableFocused || state.adminBusy) return;
         loadHealth(true).catch(() => {});
         loadClusters(true).catch(() => {});
+        loadPublished(true).catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
       }, 15000);
     }
@@ -992,6 +1048,7 @@
   ui.refreshAll.addEventListener('click', () => {
     loadHealth(false).catch(() => {});
     loadClusters(false).catch(() => {});
+    loadPublished(false).catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
     if (state.adminKey) loadPoison(false).catch(() => {});
   });
@@ -1093,6 +1150,7 @@
     updateOverallStatus();
     loadItems(null, null).catch(() => {});
     loadClusters().catch(() => {});
+    loadPublished().catch(() => {});
   })();
 })();
 

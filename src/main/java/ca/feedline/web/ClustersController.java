@@ -1,7 +1,6 @@
 package ca.feedline.web;
 
 import ca.feedline.dto.ClusterDetailDto;
-import ca.feedline.dto.ClusterSummaryDto;
 import ca.feedline.service.StoryClusterService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/clusters")
@@ -34,8 +32,21 @@ public class ClustersController {
     @GetMapping
     @Operation(summary = "List story clusters")
     @ApiResponse(responseCode = "200", description = "list of clusters")
-    public ResponseEntity<List<ClusterSummaryDto>> list(
-            @Parameter(description = "Hours back to include") @RequestParam(name = "sinceHours", required = false) Integer sinceHours) {
+    @ApiResponse(responseCode = "400", description = "invalid sort", content = @Content(mediaType = "application/problem+json"))
+    public ResponseEntity<?> list(
+            @Parameter(description = "Hours back to include") @RequestParam(name = "sinceHours", required = false) Integer sinceHours,
+            @Parameter(description = "Ordering: importance (default) or published")
+            @RequestParam(name = "sort", required = false) String sort) {
+        String order = (sort == null || sort.isBlank()) ? StoryClusterService.SORT_IMPORTANCE : sort;
+        if (!StoryClusterService.SORT_IMPORTANCE.equals(order) && !StoryClusterService.SORT_PUBLISHED.equals(order)) {
+            ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+            problem.setTitle("Invalid sort");
+            problem.setDetail("Accepted values: " + StoryClusterService.SORT_IMPORTANCE
+                    + ", " + StoryClusterService.SORT_PUBLISHED);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                    .body(problem);
+        }
         int h = (sinceHours == null) ? 48 : sinceHours;
         if (h <= 0) {
             h = 48;
@@ -43,7 +54,7 @@ public class ClustersController {
         if (h > 168) {
             h = 168;
         }
-        return ResponseEntity.ok(service.listClusters(h));
+        return ResponseEntity.ok(service.listClusters(h, order));
     }
 
     @GetMapping("/{id}")

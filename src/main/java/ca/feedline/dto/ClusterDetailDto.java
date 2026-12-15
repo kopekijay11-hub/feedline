@@ -11,6 +11,7 @@ public record ClusterDetailDto(
         List<String> sourceNames,
         Instant firstSeenAt,
         Instant lastSeenAt,
+        int importanceScore,
         List<ClusterMemberDto> members
 ) {
 }

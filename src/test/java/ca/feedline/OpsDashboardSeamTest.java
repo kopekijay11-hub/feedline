@@ -128,6 +128,23 @@ class OpsDashboardSeamTest {
     }
 
     @Test
+    void mostPublishedPanelAndImportanceAssetsPresent() throws Exception {
+        String html = mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("Most published");
+        assertThat(html).contains("id=\"published-body\"");
+        assertThat(html).contains("<th>Score</th>");
+
+        String js = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(js).contains("sort=published");
+        assertThat(js).contains("loadPublished");
+        assertThat(js).contains("importanceScore");
+    }
+
+    @Test
     void subscribePopoverAssetsPresent() throws Exception {
         String html = mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
