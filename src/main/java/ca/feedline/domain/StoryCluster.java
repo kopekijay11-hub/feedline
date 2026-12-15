@@ -29,6 +29,12 @@ public class StoryCluster {
     @Column(name = "last_seen_at", nullable = false)
     private Instant lastSeenAt;
 
+    @Column(name = "importance_score", nullable = false)
+    private int importanceScore = 0;
+
+    @Column(name = "importance_version", nullable = false)
+    private int importanceVersion = 0;
+
     public StoryCluster() {
     }
 
@@ -70,5 +76,21 @@ public class StoryCluster {
 
     public void setLastSeenAt(Instant lastSeenAt) {
         this.lastSeenAt = lastSeenAt;
+    }
+
+    public int getImportanceScore() {
+        return importanceScore;
+    }
+
+    public void setImportanceScore(int importanceScore) {
+        this.importanceScore = importanceScore;
+    }
+
+    public int getImportanceVersion() {
+        return importanceVersion;
+    }
+
+    public void setImportanceVersion(int importanceVersion) {
+        this.importanceVersion = importanceVersion;
     }
 }

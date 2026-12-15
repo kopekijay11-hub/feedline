@@ -50,26 +50,37 @@ public class ClusterBankService {
     private final SourceCategoryService categories;
     private final FeedProperties feedProperties;
     private final Clock clock;
+    private final ImportanceScoreService importanceScore;
     private final ObjectMapper objectMapper;
 
     public ClusterBankService() {
-        this(null, null, null, null, new SourceCategoryService(), new FeedProperties(), Clock.systemUTC());
+        this(null, null, null, null, new SourceCategoryService(), new FeedProperties(), Clock.systemUTC(), null);
     }
 
     public ClusterBankService(Clock clock) {
         this(null, null, null, null, new SourceCategoryService(), new FeedProperties(),
-                clock == null ? Clock.systemUTC() : clock);
+                clock == null ? Clock.systemUTC() : clock, null);
     }
 
     public ClusterBankService(FeedProperties feedProperties) {
         this(null, null, null, null, new SourceCategoryService(),
-                feedProperties == null ? new FeedProperties() : feedProperties, Clock.systemUTC());
+                feedProperties == null ? new FeedProperties() : feedProperties, Clock.systemUTC(), null);
     }
 
     public ClusterBankService(FeedProperties feedProperties, Clock clock) {
         this(null, null, null, null, new SourceCategoryService(),
                 feedProperties == null ? new FeedProperties() : feedProperties,
-                clock == null ? Clock.systemUTC() : clock);
+                clock == null ? Clock.systemUTC() : clock, null);
+    }
+
+    public ClusterBankService(StoryClusterRepository clusters,
+                              StoryClusterMemberRepository members,
+                              ItemRepository items,
+                              ClusterBankVersionRepository bank,
+                              SourceCategoryService categories,
+                              FeedProperties feedProperties,
+                              Clock clock) {
+        this(clusters, members, items, bank, categories, feedProperties, clock, null);
     }
 
     @Autowired
@@ -79,7 +90,8 @@ public class ClusterBankService {
                               ClusterBankVersionRepository bank,
                               SourceCategoryService categories,
                               FeedProperties feedProperties,
-                              Clock clock) {
+                              Clock clock,
+                              ImportanceScoreService importanceScore) {
         this.clusters = clusters;
         this.members = members;
         this.items = items;
@@ -87,6 +99,7 @@ public class ClusterBankService {
         this.categories = categories == null ? new SourceCategoryService() : categories;
         this.feedProperties = feedProperties == null ? new FeedProperties() : feedProperties;
         this.clock = clock == null ? Clock.systemUTC() : clock;
+        this.importanceScore = importanceScore;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -187,6 +200,16 @@ public class ClusterBankService {
         List<StoryClusterMember> ms = new ArrayList<>(msRaw == null ? List.of() : msRaw);
         ms.sort(Comparator.comparingLong(StoryClusterMember::getItemId));
         List<Long> itemIds = ms.stream().map(StoryClusterMember::getItemId).toList();
+        int baseScore = 0;
+        if (importanceScore != null) {
+            baseScore = importanceScore.baseScore(memberSignals(ms));
+            if (baseScore != c.getImportanceScore()
+                    || c.getImportanceVersion() != ImportanceScoreService.VERSION) {
+                c.setImportanceScore(baseScore);
+                c.setImportanceVersion(ImportanceScoreService.VERSION);
+                clusters.save(c);
+            }
+        }
         String canonical = c.getId() + "|" + c.getRepresentativeItemId() + "|" + c.getFirstSeenAt() + "|"
                 + c.getLastSeenAt() + "|" + ms.size() + "|"
                 + itemIds.stream().map(String::valueOf).collect(Collectors.joining(","))
@@ -195,7 +218,8 @@ public class ClusterBankService {
                         .collect(Collectors.joining(";"))
                 + "|"
                 + ms.stream().map(m -> m.getItemId() + ":" + eventTypeOf(items.findById(m.getItemId()).orElse(null)))
-                        .collect(Collectors.joining(";"));
+                        .collect(Collectors.joining(";"))
+                + "|" + baseScore;
         String hash = sha256(canonical);
         Optional<ClusterBankVersion> latest = bank.findTopByClusterIdOrderByBankedAtDesc(c.getId());
         if (latest.isPresent() && hash.equals(latest.get().getStateHash()) && !latest.get().isVanished()) {
@@ -213,6 +237,7 @@ public class ClusterBankService {
         payload.put("categories", sortedCategories(ms));
         payload.put("instruments", sortedInstruments(ms));
         payload.put("eventTypes", sortedEventTypes(ms));
+        payload.put("importanceScore", baseScore);
         payload.put("members", memberMaps(ms, tagsByUrl));
         String json = objectMapper.writeValueAsString(payload);
         ClusterBankVersion row = new ClusterBankVersion();
@@ -229,6 +254,18 @@ public class ClusterBankService {
         row.setPayload(json);
         bank.save(row);
         return 1;
+    }
+
+    private List<ImportanceScoreService.MemberSignal> memberSignals(List<StoryClusterMember> ms) {
+        List<ImportanceScoreService.MemberSignal> out = new ArrayList<>();
+        for (StoryClusterMember m : ms) {
+            Item it = items.findById(m.getItemId()).orElse(null);
+            String sourceName = it == null || it.getSource() == null ? null : it.getSource().getName();
+            String wire = it == null ? null : StoryClusterService.wireCredit(it.getSummary());
+            out.add(new ImportanceScoreService.MemberSignal(
+                    sourceName, wire, eventTypeOf(it), instrumentsListOf(it)));
+        }
+        return out;
     }
 
     private String representativeTitle(StoryCluster c) {

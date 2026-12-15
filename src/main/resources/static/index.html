@@ -60,8 +60,8 @@
               <div class="panel-head">
                 <div>
                   <p class="eyebrow">Story Clustering</p>
-                  <h2 id="clusters-title">Top stories — same story, many sources</h2>
-                  <p class="panel-help">Clusters group items from different sources that look like the same story. Click a row to expand its members.</p>
+                  <h2 id="clusters-title">Top stories — newest and most important</h2>
+                  <p class="panel-help">Ranked by importance and freshness, not by how many articles were published. The top story turns over through the day. Click a row to expand its members.</p>
                 </div>
                 <div class="panel-meta">
                   <span id="clusters-state" class="panel-state state-empty" role="status">Empty</span>
@@ -74,6 +74,7 @@
                   <thead>
                     <tr>
                       <th>Story</th>
+                      <th>Score</th>
                       <th>Reports</th>
                       <th>Sources</th>
                       <th>Last seen</th>
@@ -81,12 +82,43 @@
                     </tr>
                   </thead>
                   <tbody id="clusters-body">
+                    <tr><td colspan="6" class="empty">Loading clusters&hellip;</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+      <section class="panel panel-wide" aria-labelledby="published-title" data-panel="published">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Story Clustering</p>
+                  <h2 id="published-title">Most published — ranked by articles</h2>
+                  <p class="panel-help">Ranked by how many articles were published. Volume lives here, not in Top stories. Click a row to expand its members.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="published-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="published-summary" class="muted">GET /api/v1/clusters?sinceHours=48&amp;sort=published</span>
+                </div>
+              </div>
+              <div id="published-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Story</th>
+                      <th>Reports</th>
+                      <th>Sources</th>
+                      <th>Last seen</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="published-body">
                     <tr><td colspan="5" class="empty">Loading clusters&hellip;</td></tr>
                   </tbody>
                 </table>
               </div>
             </section>
-      
+
       <section class="panel panel-wide" aria-labelledby="officials-title" data-panel="officials">
         <div class="panel-head">
           <div>

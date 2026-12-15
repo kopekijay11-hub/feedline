@@ -10,6 +10,7 @@ public record ClusterSummaryDto(
         int memberCount,
         List<String> sourceNames,
         Instant firstSeenAt,
-        Instant lastSeenAt
+        Instant lastSeenAt,
+        int importanceScore
 ) {
 }

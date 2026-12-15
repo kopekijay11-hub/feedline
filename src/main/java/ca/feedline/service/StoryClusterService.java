@@ -51,6 +51,7 @@ public class StoryClusterService {
     private final StoryClusterMemberRepository members;
     private final FeedProperties feedProperties;
     private final Clock clock;
+    private final ImportanceScoreService importanceScore;
 
     public StoryClusterService() {
         this(null, null, null, new FeedProperties(), Clock.systemUTC());
@@ -68,14 +69,21 @@ public class StoryClusterService {
         this(null, null, null, feedProperties == null ? new FeedProperties() : feedProperties, clock == null ? Clock.systemUTC() : clock);
     }
 
-    @Autowired
     public StoryClusterService(ItemRepository items, StoryClusterRepository clusters,
                               StoryClusterMemberRepository members, FeedProperties feedProperties, Clock clock) {
+        this(items, clusters, members, feedProperties, clock, null);
+    }
+
+    @Autowired
+    public StoryClusterService(ItemRepository items, StoryClusterRepository clusters,
+                              StoryClusterMemberRepository members, FeedProperties feedProperties, Clock clock,
+                              ImportanceScoreService importanceScore) {
         this.items = items;
         this.clusters = clusters;
         this.members = members;
         this.feedProperties = feedProperties == null ? new FeedProperties() : feedProperties;
         this.clock = clock == null ? Clock.systemUTC() : clock;
+        this.importanceScore = importanceScore;
     }
 
     // ---------- text helpers (public static) ----------
@@ -464,15 +472,19 @@ public class StoryClusterService {
 
     // ---------- API helpers ----------
 
+    public static final String SORT_IMPORTANCE = "importance";
+    public static final String SORT_PUBLISHED = "published";
+
     @Transactional(readOnly = true)
-    public List<ClusterSummaryDto> listClusters(int sinceHours) {
+    public List<ClusterSummaryDto> listClusters(int sinceHours, String sort) {
         if (sinceHours <= 0) {
             sinceHours = 48;
         }
         if (sinceHours > 168) {
             sinceHours = 168;
         }
-        Instant cutoff = clock.instant().minus(Duration.ofHours(sinceHours));
+        Instant now = clock.instant();
+        Instant cutoff = now.minus(Duration.ofHours(sinceHours));
         List<StoryCluster> all = clusters.findAll();
         List<ClusterSummaryDto> out = new ArrayList<>();
         for (StoryCluster c : all) {
@@ -494,6 +506,9 @@ public class StoryClusterService {
             sourceNames.sort(String::compareTo);
             Item repItem = items.findById(c.getRepresentativeItemId()).orElse(null);
             String repTitle = repItem == null ? null : repItem.getTitle();
+            int decayed = importanceScore == null
+                    ? c.getImportanceScore()
+                    : importanceScore.decayedScore(c.getImportanceScore(), c.getLastSeenAt(), now);
             out.add(new ClusterSummaryDto(
                     c.getId(),
                     repTitle,
@@ -501,24 +516,35 @@ public class StoryClusterService {
                     ms.size(),
                     sourceNames,
                     c.getFirstSeenAt(),
-                    c.getLastSeenAt()
+                    c.getLastSeenAt(),
+                    decayed
             ));
         }
-        out.sort((a, b) -> {
-            int cmp = b.lastSeenAt().compareTo(a.lastSeenAt());
-            if (cmp != 0) {
-                return cmp;
-            }
-            cmp = Integer.compare(b.sourceNames().size(), a.sourceNames().size());
-            if (cmp != 0) {
-                return cmp;
-            }
-            cmp = Integer.compare(b.memberCount(), a.memberCount());
-            if (cmp != 0) {
-                return cmp;
-            }
-            return Long.compare(b.id(), a.id());
-        });
+        if (SORT_PUBLISHED.equals(sort)) {
+            out.sort((a, b) -> {
+                int cmp = Integer.compare(b.memberCount(), a.memberCount());
+                if (cmp != 0) {
+                    return cmp;
+                }
+                cmp = b.lastSeenAt().compareTo(a.lastSeenAt());
+                if (cmp != 0) {
+                    return cmp;
+                }
+                return Long.compare(b.id(), a.id());
+            });
+        } else {
+            out.sort((a, b) -> {
+                int cmp = Integer.compare(b.importanceScore(), a.importanceScore());
+                if (cmp != 0) {
+                    return cmp;
+                }
+                cmp = b.lastSeenAt().compareTo(a.lastSeenAt());
+                if (cmp != 0) {
+                    return cmp;
+                }
+                return Long.compare(b.id(), a.id());
+            });
+        }
         return out;
     }
 
@@ -566,6 +592,9 @@ public class StoryClusterService {
         sourceNames.sort(String::compareTo);
         Item repItem = items.findById(c.getRepresentativeItemId()).orElse(null);
         String repTitle = repItem == null ? null : repItem.getTitle();
+        int decayed = importanceScore == null
+                ? c.getImportanceScore()
+                : importanceScore.decayedScore(c.getImportanceScore(), c.getLastSeenAt(), clock.instant());
         return new ClusterDetailDto(
                 c.getId(),
                 repTitle,
@@ -574,6 +603,7 @@ public class StoryClusterService {
                 sourceNames,
                 c.getFirstSeenAt(),
                 c.getLastSeenAt(),
+                decayed,
                 memberDtos
         );
     }

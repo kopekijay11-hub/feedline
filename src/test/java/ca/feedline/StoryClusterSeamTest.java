@@ -420,7 +420,7 @@ class StoryClusterSeamTest {
     }
 
     @Test
-    void agencyCountBreaksTimeTie() throws Exception {
+    void idBreaksTimeTie() throws Exception {
         FeedSource a = src("Alpha Outlet");
         FeedSource b = src("Beta Outlet");
         FeedSource c = src("Gamma Outlet");
@@ -437,7 +437,6 @@ class StoryClusterSeamTest {
 
         JsonNode res = getJson("/api/v1/clusters");
         assertThat(res.size()).isEqualTo(2);
-        assertThat(res.get(0).get("sourceNames").size()).isEqualTo(3);
-        assertThat(res.get(1).get("sourceNames").size()).isEqualTo(2);
+        assertThat(res.get(0).get("id").asLong()).isGreaterThan(res.get(1).get("id").asLong());
     }
 }
