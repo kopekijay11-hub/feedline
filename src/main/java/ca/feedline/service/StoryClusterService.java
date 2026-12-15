@@ -159,6 +159,21 @@ public class StoryClusterService {
         double titleThreshold = cfg.getTitleThreshold();
         double wireThreshold = cfg.getWireThreshold();
 
+        // Bound the pass to the window. matches() rejects a pair whose fetchedAt
+        // values differ by more than windowHours, so:
+        //  - an item can only be the subject of a new decision while it is fetched
+        //    within the trailing windowHours (fetchedAt >= now - windowHours);
+        //  - a cluster can only gain a member from such a subject x (x >= now - W)
+        //    if it has a member m with |x - m| <= W, which requires
+        //    m >= x - W >= now - 2W. lastSeenAt is the maximum member fetchedAt, so
+        //    lastSeenAt >= now - 2W is exactly "has a member still matchable by an
+        //    in-window item".
+        // Older items simply stop being re-compared; late formation of clusters
+        // among them ends (they had every pass since ingestion to match).
+        Instant now = clock.instant();
+        Instant cutoff = now.minus(Duration.ofHours(windowHours));
+        Instant matchFloor = cutoff.minus(Duration.ofHours(windowHours));
+
         // load items
         List<Item> allItems = new ArrayList<>(items.findAll());
         Map<Long, Item> itemById = new HashMap<>();
@@ -202,15 +217,22 @@ public class StoryClusterService {
         }
         List<State> states = new ArrayList<>();
         for (StoryCluster c : dbClusters) {
+            if (c.getLastSeenAt() == null || c.getLastSeenAt().isBefore(matchFloor)) {
+                continue;
+            }
             states.add(new State(c.getId(), c));
         }
 
-        // unclustered items sorted
+        // unclustered items sorted; only in-window items enter the pass
         List<Item> unclustered = new ArrayList<>();
         for (Item it : allItems) {
-            if (!clusteredItemIds.contains(it.getId())) {
-                unclustered.add(it);
+            if (clusteredItemIds.contains(it.getId())) {
+                continue;
             }
+            if (it.getFetchedAt() == null || it.getFetchedAt().isBefore(cutoff)) {
+                continue;
+            }
+            unclustered.add(it);
         }
         unclustered.sort(Comparator.comparing(Item::getFetchedAt).thenComparing(Item::getId));
 
@@ -349,7 +371,7 @@ public class StoryClusterService {
             }
         }
 
-        return allItems.size();
+        return unclustered.size();
     }
 
     private boolean isEnabled() {
