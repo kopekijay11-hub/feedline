@@ -94,6 +94,37 @@ public interface FeedSourceRepository extends JpaRepository<FeedSource, Long> {
         return claimDueSourcesAtomic(now, owner, leaseUntil, 100);
     }
 
+    /**
+     * Atomically leases the given sources that are still enabled, unleased
+     * (or lease-expired) and not backed off, stamping the attempt time.
+     * The caller computes which ids are due from its cadence policy; this
+     * query keeps the claim race-free across poller replicas.
+     */
+    @Transactional
+    @Query(value = """
+            WITH candidates AS (
+                SELECT id FROM feed_sources
+                WHERE id IN (:ids)
+                  AND enabled = true
+                  AND (lease_until IS NULL OR lease_until <= :now)
+                  AND (next_poll_at IS NULL OR next_poll_at <= :now)
+                FOR UPDATE SKIP LOCKED
+            ),
+            updated AS (
+                UPDATE feed_sources
+                SET lease_owner = :owner,
+                    lease_until = :leaseUntil,
+                    last_attempt_at = :now
+                WHERE id IN (SELECT id FROM candidates)
+                RETURNING *
+            )
+            SELECT * FROM updated
+            """, nativeQuery = true)
+    List<FeedSource> claimByIds(@Param("ids") List<Long> ids,
+                                @Param("now") Instant now,
+                                @Param("owner") String owner,
+                                @Param("leaseUntil") Instant leaseUntil);
+
     @Modifying
     @Transactional
     @Query(value = "UPDATE feed_sources SET lease_owner = NULL, lease_until = NULL WHERE id = :id", nativeQuery = true)

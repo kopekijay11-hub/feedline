@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration",
         "feed.poll-delay=200",
+        "feed.cadence.trading=100ms",
         "feed.outbox.enabled=false",
         "feed.cluster.enabled=false",
         "feed.cluster-bank.enabled=false",

@@ -106,9 +106,32 @@ feed:
   # How long to retain per-item ingest skip records.
   skip-retention: 30d
 
-  # Fixed delay between polling cycles
+  # Fixed delay between polling cycles. The cycle keeps this cadence; each
+  # source is only fetched when its own interval has elapsed (see cadence).
   poll-delay: "60000"
   content-freshness-threshold: 7d
+
+  # Per-class polling cadence. A source is due when
+  # now - lastAttempt >= its interval; not-due sources are skipped without
+  # a fetch or a health change. Precedence: fast-sources and the release
+  # calendar officials keep the trading interval; an explicit cadence class
+  # wins next; the category mapping is the fallback.
+  cadence:
+    # Trading + Official Releases categories.
+    trading: 60s
+    # World, Canada, United States, Europe, Asia-Pacific, Technology, Company News.
+    general: 300s
+    # cadence-class values.
+    daily: 3600s
+    low-frequency-official: 3600s
+    # The seven release-calendar officials stay at the trading interval: a rate
+    # decision must be caught within a minute, and their feeds are tiny.
+    release-calendar-official: 60s
+    # Live trading wires whose class declaration does not reflect their publish
+    # rate; they keep the trading interval regardless of class.
+    fast-sources:
+      - ForexLive
+      - Benzinga
 
   outbox:
     # Relay scheduling and claim bounds. batch-size is clamped to 1..1000,

@@ -16,7 +16,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import java.io.StringReader;
@@ -56,8 +55,21 @@ public class FeedPollerService {
 
     private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
     private final AtomicInteger inFlightCycles = new AtomicInteger();
+    private final AtomicBoolean startupCatchUp = new AtomicBoolean(true);
+
+    private PollCadence cadencePolicy;
 
     private volatile Instant lastCompletedPollCycle = null;
+
+    /**
+     * Result of one claim pass: the sources leased for this cycle and how many
+     * sources were left alone because their cadence interval had not elapsed.
+     */
+    public record ClaimOutcome(List<FeedSource> claimed, int skippedNotDue) {
+        public ClaimOutcome {
+            claimed = claimed == null ? List.of() : List.copyOf(claimed);
+        }
+    }
 
     @Autowired
     public FeedPollerService(FeedProperties config, FeedFetcher fetcher, FeedNormalizer normalizer,
@@ -131,6 +143,12 @@ public class FeedPollerService {
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Spring injection")
     public void setFetchWindowRepository(FeedFetchWindowRepository fetchWindows) {
         this.fetchWindows = fetchWindows;
+    }
+
+    @Autowired(required = false)
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Spring injection")
+    public void setCadencePolicy(PollCadence cadencePolicy) {
+        this.cadencePolicy = cadencePolicy;
     }
 
     public Instant getLastCompletedPollCycle() {
@@ -223,25 +241,29 @@ public class FeedPollerService {
         if (sourceRegistryInitializer != null) {
             waitForSeedingComplete();
         }
+        // The first cycle after startup polls everything (catch-up); later
+        // cycles honour each source's cadence interval.
+        boolean firstCycle = startupCatchUp.getAndSet(false);
         inFlightCycles.incrementAndGet();
         long started = System.currentTimeMillis();
         boolean cycleRan = false;
         try {
             skipRecorder.prune(config.getSkipRetention());
+            Instant now = Instant.now();
 
-            List<FeedSource> claimed = null;
+            ClaimOutcome outcome = null;
             try {
-                claimed = claimDueSources();
+                outcome = claimDueSourcesWithStats(now, firstCycle);
             } catch (Exception ex) {
                 log.debug("Lease claim path unavailable, falling back to configured sources: {}", ex.getMessage());
-                claimed = null;
+                outcome = null;
             }
 
-            if (claimed != null && !claimed.isEmpty()) {
+            if (outcome != null && !outcome.claimed().isEmpty()) {
                 cycleRan = true;
                 int totalSaved = 0;
                 int totalSourcesProcessed = 0;
-                for (FeedSource source : claimed) {
+                for (FeedSource source : outcome.claimed()) {
                     if (shuttingDown.get()) {
                         break;
                     }
@@ -253,8 +275,16 @@ public class FeedPollerService {
                         log.error("Error polling source {}: {}", source.getUrl(), ex.getMessage());
                     }
                 }
-                log.info("Poll cycle completed: {} sources processed, {} items saved, took {} ms",
-                        totalSourcesProcessed, totalSaved, System.currentTimeMillis() - started);
+                log.info("Poll cycle completed: {} sources polled, {} skipped (not due), {} items saved, took {} ms",
+                        totalSourcesProcessed, outcome.skippedNotDue(), totalSaved,
+                        System.currentTimeMillis() - started);
+                lastCompletedPollCycle = Instant.now();
+                return;
+            }
+
+            if (outcome != null && outcome.skippedNotDue() > 0) {
+                log.info("Poll cycle completed: 0 sources polled, {} skipped (not due), 0 items saved, took {} ms",
+                        outcome.skippedNotDue(), System.currentTimeMillis() - started);
                 lastCompletedPollCycle = Instant.now();
                 return;
             }
@@ -267,6 +297,7 @@ public class FeedPollerService {
 
             int totalSaved = 0;
             int totalSourcesProcessed = 0;
+            int skippedNotDue = 0;
 
             for (Source sourceConfig : configuredSources) {
                 if (shuttingDown.get()) {
@@ -276,8 +307,14 @@ public class FeedPollerService {
                     log.debug("Skipping disabled source: {}", sourceConfig.getUrl());
                     continue;
                 }
-                if (isBackedOff(sourceConfig.getUrl())) {
+                FeedSource stored = findStoredSource(sourceConfig.getUrl());
+                if (stored != null && stored.getNextPollAt() != null && stored.getNextPollAt().isAfter(now)) {
                     log.debug("Skipping backing-off source: {}", sourceConfig.getUrl());
+                    continue;
+                }
+                if (!isDue(stored, now, firstCycle)) {
+                    skippedNotDue++;
+                    log.debug("Skipping not-due source: {}", sourceConfig.getUrl());
                     continue;
                 }
 
@@ -291,8 +328,9 @@ public class FeedPollerService {
                 }
             }
 
-            log.info("Poll cycle completed: {} sources processed, {} items saved, took {} ms",
-                    totalSourcesProcessed, totalSaved, System.currentTimeMillis() - started);
+            log.info("Poll cycle completed: {} sources polled, {} skipped (not due), {} items saved, took {} ms",
+                    totalSourcesProcessed, skippedNotDue, totalSaved, System.currentTimeMillis() - started);
+            lastCompletedPollCycle = Instant.now();
         } catch (Exception ex) {
             log.error("Feed poll cycle failed - continuing", ex);
         } finally {
@@ -376,58 +414,92 @@ public class FeedPollerService {
         return pollSingleSource(source);
     }
 
-    @Transactional
     public List<FeedSource> claimDueSources() {
         return claimDueSources(Instant.now());
     }
 
-    @Transactional
     public List<FeedSource> claimDueSources(Instant now) {
-        List<FeedSource> claimed = new ArrayList<>();
+        ClaimOutcome outcome = claimDueSourcesWithStats(now, false);
+        return outcome == null ? List.of() : outcome.claimed();
+    }
+
+    /**
+     * Leases the sources whose cadence interval has elapsed. Sources that are
+     * not due are left untouched: no lease, no attempt stamp, no health change.
+     *
+     * @return the claim outcome, or {@code null} when the registry claim path is
+     *         unavailable and the caller should fall back to configured sources
+     */
+    public ClaimOutcome claimDueSourcesWithStats(Instant now, boolean firstCycle) {
         if (shuttingDown.get()) {
-            return claimed;
+            return new ClaimOutcome(List.of(), 0);
+        }
+        List<FeedSource> all;
+        try {
+            all = feedSources.findAll();
+        } catch (Exception ex) {
+            log.debug("Source registry snapshot unavailable, falling back: {}", ex.getMessage());
+            return null;
         }
         Instant leaseUntil = now.plus(leaseDuration);
-        List<FeedSource> candidates;
-        try {
-            candidates = feedSources.claimDueSourcesAtomic(now, workerId, leaseUntil);
-        } catch (Exception ex) {
-            log.debug("claimDueSourcesAtomic unavailable, falling back: {}", ex.getMessage());
-            try {
-                candidates = feedSources.findClaimable(now);
-                if (candidates != null) {
-                    for (FeedSource c : candidates) {
-                        try {
-                            feedSources.claimLease(c.getId(), workerId, leaseUntil);
-                            c.setLeaseOwner(workerId);
-                            c.setLeaseUntil(leaseUntil);
-                            c.setLastAttemptAt(now);
-                            claimed.add(c);
-                            if (metrics != null) {
-                                metrics.recordPollerLeaseClaimed();
-                            }
-                        } catch (Exception e2) {
-                            if (metrics != null) {
-                                metrics.recordPollerLeaseSkipped();
-                            }
-                        }
-                    }
-                    return claimed;
-                }
-            } catch (Exception ignored) {
+        List<Long> dueIds = new ArrayList<>();
+        int skippedNotDue = 0;
+        for (FeedSource source : all) {
+            if (source == null || source.getId() == null || !source.isEnabled()) {
+                continue;
             }
-            candidates = List.of();
+            if (source.getLeaseUntil() != null && source.getLeaseUntil().isAfter(now)) {
+                continue;
+            }
+            if (source.getNextPollAt() != null && source.getNextPollAt().isAfter(now)) {
+                continue;
+            }
+            if (isDue(source, now, firstCycle)) {
+                dueIds.add(source.getId());
+            } else {
+                skippedNotDue++;
+            }
         }
-        if (candidates == null) {
-            candidates = List.of();
+        if (dueIds.isEmpty()) {
+            return new ClaimOutcome(List.of(), skippedNotDue);
         }
-        for (FeedSource candidate : candidates) {
-            claimed.add(candidate);
-            if (metrics != null) {
+        List<FeedSource> claimed;
+        try {
+            claimed = feedSources.claimByIds(dueIds, now, workerId, leaseUntil);
+        } catch (Exception ex) {
+            log.debug("Atomic claim unavailable, falling back to configured sources: {}", ex.getMessage());
+            return null;
+        }
+        if (claimed == null) {
+            claimed = List.of();
+        }
+        if (metrics != null) {
+            for (int i = 0; i < claimed.size(); i++) {
                 metrics.recordPollerLeaseClaimed();
             }
         }
-        return claimed;
+        return new ClaimOutcome(claimed, skippedNotDue);
+    }
+
+    /**
+     * Whether a source may be polled this cycle. The first cycle after startup
+     * is always due (catch-up); afterwards the per-class cadence interval from
+     * {@link PollCadence} applies.
+     */
+    boolean isDue(FeedSource source, Instant now, boolean firstCycle) {
+        if (cadencePolicy == null) {
+            return true;
+        }
+        return cadencePolicy.isDue(source, now, firstCycle);
+    }
+
+    private FeedSource findStoredSource(String url) {
+        try {
+            return feedSources.findByUrl(url).orElse(null);
+        } catch (Exception ex) {
+            log.debug("Source lookup failed for {}: {}", url, ex.getMessage());
+            return null;
+        }
     }
 
     // Aliases for alternative naming.
@@ -727,18 +799,6 @@ public class FeedPollerService {
             delay = Math.max(delay, requested);
         }
         return Duration.ofMillis(Math.max(1L, Math.min(max, delay)));
-    }
-
-    private boolean isBackedOff(String url) {
-        try {
-            Optional<FeedSource> existing = feedSources.findByUrl(url);
-            return existing != null && existing.isPresent()
-                    && existing.get().getNextPollAt() != null
-                    && existing.get().getNextPollAt().isAfter(Instant.now());
-        } catch (RuntimeException ex) {
-            log.debug("Backoff lookup failed for {}: {}", url, ex.getMessage());
-            return false;
-        }
     }
 
     private void recordFetchWindowSafely(Long sourceId, int windowSize) {
