@@ -47,4 +47,36 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     List<Item> findFirst500ByExtractionVersionOrderByIdAsc(int version);
 
     List<Item> findFirst500ByEventTypeVersionOrderByIdAsc(int version);
+
+    /**
+     * Per-source publish-to-first-seen lag aggregate over items fetched at or
+     * after {@code cutoff}.
+     *
+     * <p>Lag is {@code fetched_at - published_at} in seconds. Rows with a null
+     * {@code published_at} are counted by {@code itemCount} and
+     * {@code nullPublishedCount}. Negative lags (published after fetched) are
+     * counted by {@code negativeLagCount} and excluded from the median, p90 and
+     * max aggregates. Ordered by median lag descending, sources without a
+     * measurable lag last, then by name.
+     */
+    @Query(value = """
+            SELECT s.name AS "sourceName",
+                   count(*) AS "itemCount",
+                   count(*) FILTER (WHERE i.published_at IS NULL) AS "nullPublishedCount",
+                   count(*) FILTER (WHERE i.published_at IS NOT NULL AND i.fetched_at < i.published_at) AS "negativeLagCount",
+                   round(percentile_cont(0.5) WITHIN GROUP (
+                       ORDER BY CASE WHEN i.fetched_at >= i.published_at
+                                     THEN extract(epoch FROM i.fetched_at - i.published_at) END)::numeric)::bigint AS "medianLagSeconds",
+                   round(percentile_cont(0.9) WITHIN GROUP (
+                       ORDER BY CASE WHEN i.fetched_at >= i.published_at
+                                     THEN extract(epoch FROM i.fetched_at - i.published_at) END)::numeric)::bigint AS "p90LagSeconds",
+                   round(max(CASE WHEN i.fetched_at >= i.published_at
+                                  THEN extract(epoch FROM i.fetched_at - i.published_at) END)::numeric)::bigint AS "maxLagSeconds"
+            FROM items i
+            JOIN feed_sources s ON s.id = i.source_id
+            WHERE i.fetched_at >= :cutoff
+            GROUP BY s.id, s.name
+            ORDER BY "medianLagSeconds" DESC NULLS LAST, s.name
+            """, nativeQuery = true)
+    List<SourceLagAggregate> findSourceLagStats(@Param("cutoff") Instant cutoff);
 }
