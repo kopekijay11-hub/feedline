@@ -7,6 +7,7 @@ import ca.feedline.repository.FeedSourceRepository;
 import ca.feedline.repository.IngestSkipRepository;
 import ca.feedline.service.FeedPollerService;
 import ca.feedline.service.FeedlineMetrics;
+import ca.feedline.service.PollCadence;
 import ca.feedline.service.PoisonErrorSanitizer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,16 +27,18 @@ public class SourceHealthService {
     private final IngestSkipRepository skips;
     private final FeedPollerService poller;
     private final FeedProperties config;
+    private final PollCadence cadencePolicy;
     private FeedlineMetrics metrics;
 
     public SourceHealthService(FeedSourceRepository sources, IngestSkipRepository skips,
                                FeedPollerService poller, FeedProperties config,
-                               FeedFetchWindowRepository fetchWindows) {
+                               FeedFetchWindowRepository fetchWindows, PollCadence cadencePolicy) {
         this.sources = sources;
         this.skips = skips;
         this.poller = poller;
         this.config = config;
         this.fetchWindows = fetchWindows;
+        this.cadencePolicy = cadencePolicy;
     }
 
     @Autowired(required = false)
@@ -67,6 +70,14 @@ public class SourceHealthService {
 
     public Instant lastCompletedPollCycle() {
         return poller.getLastCompletedPollCycle();
+    }
+
+    public Duration sourcePollInterval(FeedSource source) {
+        if (source == null || cadencePolicy == null) {
+            return pollInterval();
+        }
+        Duration interval = cadencePolicy.intervalFor(source.getName(), source.getUrl());
+        return interval == null ? pollInterval() : interval;
     }
 
     public boolean heartbeatStale() {
@@ -142,7 +153,10 @@ public class SourceHealthService {
 
     public SourceHealthDetail healthFor(FeedSource source) {
         Instant now = Instant.now();
-        Duration interval = pollInterval();
+        // Staleness keeps its meaning (two poll intervals) but uses the
+        // source's own cadence, otherwise a 5-minute source would look
+        // degraded between every poll.
+        Duration interval = sourcePollInterval(source);
         Instant lastAttempt = source.getLastAttemptAt();
         Instant lastSuccess = source.getLastSuccessAt();
         String state;

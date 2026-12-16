@@ -99,6 +99,8 @@ public class FeedProperties {
 
     private Retention retention = new Retention();
 
+    private Cadence cadence = new Cadence();
+
     public List<Source> getSources() {
         return sources;
     }
@@ -219,6 +221,14 @@ public class FeedProperties {
         this.retention = retention == null ? new Retention() : retention;
     }
 
+    public Cadence getCadence() {
+        return cadence == null ? new Cadence() : cadence;
+    }
+
+    public void setCadence(Cadence cadence) {
+        this.cadence = cadence == null ? new Cadence() : cadence;
+    }
+
     public Admin getAdmin() {
         return admin;
     }
@@ -295,6 +305,76 @@ public class FeedProperties {
 
         public void setCron(String cron) {
             this.cron = cron == null || cron.isBlank() ? "0 30 3 * * *" : cron;
+        }
+    }
+
+    /**
+     * Per-class polling cadence. The poll cycle keeps running at
+     * {@link FeedProperties#getPollDelay()}; a source is only fetched when
+     * {@code now - lastAttempt >= its interval}.
+     *
+     * <p>Precedence when resolving a source's interval: the release-calendar
+     * officials and the configured live wires keep the trading interval; an
+     * explicit cadence class wins next; the category mapping is the fallback.
+     */
+    public static class Cadence {
+        private Duration trading = Duration.ofSeconds(60);
+        private Duration general = Duration.ofSeconds(300);
+        private Duration daily = Duration.ofHours(1);
+        private Duration lowFrequencyOfficial = Duration.ofHours(1);
+        private Duration releaseCalendarOfficial = Duration.ofSeconds(60);
+        private List<String> fastSources = new java.util.ArrayList<>();
+
+        public Duration getTrading() {
+            return trading;
+        }
+
+        public void setTrading(Duration trading) {
+            this.trading = positiveOr(trading, Duration.ofSeconds(60));
+        }
+
+        public Duration getGeneral() {
+            return general;
+        }
+
+        public void setGeneral(Duration general) {
+            this.general = positiveOr(general, Duration.ofSeconds(300));
+        }
+
+        public Duration getDaily() {
+            return daily;
+        }
+
+        public void setDaily(Duration daily) {
+            this.daily = positiveOr(daily, Duration.ofHours(1));
+        }
+
+        public Duration getLowFrequencyOfficial() {
+            return lowFrequencyOfficial;
+        }
+
+        public void setLowFrequencyOfficial(Duration lowFrequencyOfficial) {
+            this.lowFrequencyOfficial = positiveOr(lowFrequencyOfficial, Duration.ofHours(1));
+        }
+
+        public Duration getReleaseCalendarOfficial() {
+            return releaseCalendarOfficial;
+        }
+
+        public void setReleaseCalendarOfficial(Duration releaseCalendarOfficial) {
+            this.releaseCalendarOfficial = positiveOr(releaseCalendarOfficial, Duration.ofSeconds(60));
+        }
+
+        public List<String> getFastSources() {
+            return java.util.Collections.unmodifiableList(fastSources);
+        }
+
+        public void setFastSources(List<String> fastSources) {
+            this.fastSources = fastSources == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(fastSources);
+        }
+
+        private static Duration positiveOr(Duration value, Duration fallback) {
+            return value == null || value.isNegative() || value.isZero() ? fallback : value;
         }
     }
 
@@ -715,7 +795,7 @@ public class FeedProperties {
         private String name;
         private String url;
         private boolean enabled = true;
-        private String cadenceClass = "daily";
+        private String cadenceClass;
         private String cadence;
         private String frequencyClass;
         private List<String> tags;
@@ -757,7 +837,7 @@ public class FeedProperties {
         }
 
         public String getCadenceClass() {
-            if (cadenceClass.isBlank()) {
+            if (cadenceClass == null || cadenceClass.isBlank()) {
                 if (cadence != null && !cadence.isBlank()) {
                     return cadence;
                 }
@@ -767,6 +847,16 @@ public class FeedProperties {
                 return "daily";
             }
             return cadenceClass;
+        }
+
+        /**
+         * Whether a cadence class was declared in configuration rather than
+         * defaulted. Per-source polling cadence only honours declared classes.
+         */
+        public boolean hasDeclaredCadenceClass() {
+            return (cadenceClass != null && !cadenceClass.isBlank())
+                    || (cadence != null && !cadence.isBlank())
+                    || (frequencyClass != null && !frequencyClass.isBlank());
         }
 
         public void setCadenceClass(String cadenceClass) {
