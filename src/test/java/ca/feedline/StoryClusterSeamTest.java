@@ -29,6 +29,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -445,6 +446,102 @@ class StoryClusterSeamTest {
                 assertThat(node.path("clusterSize").isMissingNode() || node.get("clusterSize") == null || node.get("clusterSize").isNull()).isTrue();
             }
         }
+    }
+
+    @Test
+    void sqlBoundedPassMatchesInMemoryOutcomeOnMixedAgeDataset() {
+        int windowHours = 48;
+        Instant now = Instant.now();
+        FeedSource a = src("Alpha Outlet");
+        FeedSource b = src("Beta Outlet");
+        FeedSource c = src("Gamma Outlet");
+        FeedSource d = src("Delta Outlet");
+        FeedSource e = src("Epsilon Outlet");
+        FeedSource f = src("Zeta Outlet");
+        FeedSource g = src("Eta Outlet");
+        FeedSource h = src("Theta Outlet");
+
+        // in-window pair: clusters exactly as before
+        it(a, "w-1", "shared window headline", "summary", now.minus(Duration.ofHours(3)));
+        it(b, "w-2", "shared window headline", "summary", now.minus(Duration.ofHours(2)));
+
+        // existing cluster last seen between W and 2W ago: still matchable. Its
+        // only member is outside the subject window but must stay loaded for
+        // representative/first-seen metadata.
+        Item oldMember = it(c, "mix-old", "existing mixed headline", "summary", now.minus(Duration.ofHours(72)));
+        StoryCluster existing = new StoryCluster();
+        existing.setRepresentativeItemId(oldMember.getId());
+        existing.setCreatedAt(oldMember.getFetchedAt());
+        existing.setFirstSeenAt(oldMember.getFetchedAt());
+        existing.setLastSeenAt(oldMember.getFetchedAt());
+        clusters.save(existing);
+        members.save(member(existing.getId(), oldMember.getId(), now));
+        it(d, "mix-join", "existing mixed headline", "summary", now.minus(Duration.ofHours(30)));
+
+        pass();
+        List<String> inMemoryOutcome = clusterOutcome(now.minus(Duration.ofHours(windowHours * 2L)));
+
+        assertThat(clusters.findAll()).hasSize(2);
+        StoryCluster mixed = clusters.findById(existing.getId()).orElseThrow();
+        assertThat(mixed.getRepresentativeItemId()).isEqualTo(oldMember.getId());
+        assertThat(mixed.getFirstSeenAt()).isEqualTo(items.findById(oldMember.getId()).orElseThrow().getFetchedAt());
+        assertThat(members.findByClusterId(mixed.getId())).hasSize(2);
+
+        // rows the in-memory window bounds ignore: a pair between W and 2W old
+        // (must not become subjects) and a cluster whose last member is older
+        // than 2W (must not be loaded as a state)
+        Item oldA = it(e, "old-1", "shared forgotten headline", "summary", now.minus(Duration.ofHours(60)));
+        Item oldB = it(f, "old-2", "shared forgotten headline", "summary", now.minus(Duration.ofHours(59)));
+        Item stale1 = it(g, "stale-1", "stale cluster headline", "summary",
+                now.minus(Duration.ofHours(windowHours * 2L + 10)));
+        Item stale2 = it(h, "stale-2", "stale cluster headline", "summary",
+                now.minus(Duration.ofHours(windowHours * 2L + 9)));
+        StoryCluster stale = new StoryCluster();
+        stale.setRepresentativeItemId(stale1.getId());
+        stale.setCreatedAt(stale1.getFetchedAt());
+        stale.setFirstSeenAt(stale1.getFetchedAt());
+        stale.setLastSeenAt(stale2.getFetchedAt());
+        clusters.save(stale);
+        members.save(member(stale.getId(), stale1.getId(), now));
+        members.save(member(stale.getId(), stale2.getId(), now));
+
+        pass();
+        List<String> sqlBoundedOutcome = clusterOutcome(now.minus(Duration.ofHours(windowHours * 2L)));
+
+        assertThat(sqlBoundedOutcome).isEqualTo(inMemoryOutcome);
+        assertThat(members.findAll().stream().map(StoryClusterMember::getItemId))
+                .doesNotContain(oldA.getId(), oldB.getId());
+        StoryCluster staleAfter = clusters.findById(stale.getId()).orElseThrow();
+        assertThat(staleAfter.getLastSeenAt()).isEqualTo(items.findById(stale2.getId()).orElseThrow().getFetchedAt());
+        assertThat(members.findByClusterId(stale.getId())).hasSize(2);
+        assertThat(clusters.findAll()).hasSize(3);
+    }
+
+    private StoryClusterMember member(Long clusterId, Long itemId, Instant at) {
+        StoryClusterMember m = new StoryClusterMember();
+        m.setClusterId(clusterId);
+        m.setItemId(itemId);
+        m.setMatchedRule("R1");
+        m.setSimilarity(1.0);
+        m.setJoinedAt(at);
+        return m;
+    }
+
+    private List<String> clusterOutcome(Instant matchFloor) {
+        List<String> out = new java.util.ArrayList<>();
+        for (StoryCluster c : clusters.findAll()) {
+            if (c.getLastSeenAt().isBefore(matchFloor)) {
+                continue;
+            }
+            List<String> guids = members.findByClusterId(c.getId()).stream()
+                    .map(m -> items.findById(m.getItemId()).orElseThrow().getGuid())
+                    .sorted()
+                    .toList();
+            String rep = items.findById(c.getRepresentativeItemId()).orElseThrow().getGuid();
+            out.add(guids + " rep=" + rep + " first=" + c.getFirstSeenAt() + " last=" + c.getLastSeenAt());
+        }
+        out.sort(String::compareTo);
+        return out;
     }
 
     private JsonNode getJson(String path) throws Exception {

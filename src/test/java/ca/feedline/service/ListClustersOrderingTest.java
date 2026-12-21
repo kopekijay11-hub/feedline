@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -43,7 +44,16 @@ class ListClustersOrderingTest {
 
     private StoryClusterService service() {
         StoryClusterRepository clusterRepo = mock(StoryClusterRepository.class);
-        when(clusterRepo.findAll()).thenAnswer(inv -> new ArrayList<>(clusters));
+        when(clusterRepo.findByLastSeenAtGreaterThanEqual(any())).thenAnswer(inv -> {
+            Instant cutoff = inv.getArgument(0);
+            List<StoryCluster> out = new ArrayList<>();
+            for (StoryCluster c : clusters) {
+                if (!c.getLastSeenAt().isBefore(cutoff)) {
+                    out.add(c);
+                }
+            }
+            return out;
+        });
 
         StoryClusterMemberRepository memberRepo = mock(StoryClusterMemberRepository.class);
         when(memberRepo.findByClusterId(anyLong())).thenAnswer(inv -> {

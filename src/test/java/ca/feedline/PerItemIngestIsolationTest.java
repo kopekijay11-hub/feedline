@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -104,7 +105,7 @@ class PerItemIngestIsolationTest {
         etag.set(null);
         lastModified.set(null);
         seenIfNoneMatch.set("UNSET");
-        doCallRealMethod().when(normalizer).normalize(any(), any(), any());
+        doCallRealMethod().when(normalizer).normalize(any(), any(), any(), anyInt());
         server = HttpServer.create(new InetSocketAddress(0), 0);
         port = server.getAddress().getPort();
         server.start();
@@ -132,7 +133,7 @@ class PerItemIngestIsolationTest {
                 item.setTitle("x".repeat(1001));
             }
             return item;
-        }).when(normalizer).normalize(any(), any(), any());
+        }).when(normalizer).normalize(any(), any(), any(), anyInt());
 
         int saved = poller.pollSingleSource(source());
 
@@ -168,7 +169,7 @@ class PerItemIngestIsolationTest {
                 item.setTitle("bad\u0000title");
             }
             return item;
-        }).when(normalizer).normalize(any(), any(), any());
+        }).when(normalizer).normalize(any(), any(), any(), anyInt());
 
         int saved = poller.pollSingleSource(source());
 
@@ -208,6 +209,19 @@ class PerItemIngestIsolationTest {
     }
 
     @Test
+    void samePollWithoutGuidOrLink_bothStored_andRepollDedupes() {
+        body.set(feed(
+                "<item><title>Colliding title</title><pubDate>Mon, 01 Dec 2025 12:00:00 GMT</pubDate></item>",
+                "<item><title>Colliding title</title><pubDate>Mon, 01 Dec 2025 12:00:00 GMT</pubDate></item>"));
+
+        assertThat(poller.pollSingleSource(source())).isEqualTo(2);
+        assertThat(items.count()).isEqualTo(2);
+
+        assertThat(poller.pollSingleSource(source())).isZero();
+        assertThat(items.count()).isEqualTo(2);
+    }
+
+    @Test
     void oldSkips_arePrunedByRetentionWindow() {
         ca.feedline.domain.FeedSource source = sources.save(
                 new ca.feedline.domain.FeedSource("Retention", "http://retention.test/feed"));
@@ -233,7 +247,7 @@ class PerItemIngestIsolationTest {
                 item.setTitle("y".repeat(1001));
             }
             return item;
-        }).when(normalizer).normalize(any(), any(), any());
+        }).when(normalizer).normalize(any(), any(), any(), anyInt());
 
         int saved = poller.pollSingleSource(source());
 
@@ -277,7 +291,7 @@ class PerItemIngestIsolationTest {
                 item.setTitle("y".repeat(1001));
             }
             return item;
-        }).when(normalizer).normalize(any(), any(), any());
+        }).when(normalizer).normalize(any(), any(), any(), anyInt());
 
         assertThat(poller.pollSingleSource(source())).isEqualTo(1);
         assertThat(poller.pollSingleSource(source())).isZero();

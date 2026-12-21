@@ -697,9 +697,10 @@ public class FeedPollerService {
             Instant fetchedAt = Instant.now();
             int saved = 0;
             int skipped = 0;
-            for (SyndEntry entry : entries) {
+            for (int index = 0; index < entries.size(); index++) {
+                SyndEntry entry = entries.get(index);
                 try {
-                    ItemIngestResult ingested = itemIngest.ingest(source, entry, fetchedAt);
+                    ItemIngestResult ingested = itemIngest.ingest(source, entry, fetchedAt, index);
                     if (ingested.stored()) {
                         saved++;
                     }
@@ -717,7 +718,7 @@ public class FeedPollerService {
                     }
                     String guid;
                     try {
-                        guid = normalizer.guidFor(entry);
+                        guid = normalizer.guidFor(entry, index);
                     } catch (RuntimeException ignored) {
                         guid = "UNKNOWN";
                     }

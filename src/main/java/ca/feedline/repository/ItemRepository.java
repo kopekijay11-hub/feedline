@@ -28,6 +28,8 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
 
     Optional<Item> findByGuid(String guid);
 
+    List<Item> findByFetchedAtGreaterThanEqual(Instant cutoff);
+
     @Query("SELECT i FROM Item i WHERE i.source.id IN :sourceIds ORDER BY COALESCE(i.publishedAt, i.fetchedAt) DESC, i.id DESC")
     List<Item> findNewestBySourceIds(@Param("sourceIds") List<Long> sourceIds, Pageable pageable);
 

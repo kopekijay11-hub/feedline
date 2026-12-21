@@ -38,8 +38,8 @@ class StoryClusterPassLoggingTest {
             first.setId(1L);
             Item second = new Item(b, "g-b", "http://example/g-b", "alpha beta gamma epsilon", "summary", now, now);
             second.setId(2L);
-            Mockito.when(items.findAll()).thenReturn(List.of(first, second));
-            Mockito.when(clusters.findAll()).thenReturn(List.of());
+            Mockito.when(items.findByFetchedAtGreaterThanEqual(Mockito.any())).thenReturn(List.of(first, second));
+            Mockito.when(clusters.findByLastSeenAtGreaterThanEqual(Mockito.any())).thenReturn(List.of());
 
             StoryClusterService service = new StoryClusterService(items, clusters, members, new FeedProperties(), null);
             service.scheduledPass();

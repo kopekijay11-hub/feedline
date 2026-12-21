@@ -21,6 +21,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -82,7 +83,7 @@ class FeedPollerServiceTest {
         when(sources.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(fetcher.fetch(URL, OLD_ETAG, OLD_LAST_MODIFIED)).thenReturn(clean200());
         when(fetcher.fetch(URL, null, null)).thenReturn(clean200());
-        when(itemIngest.ingest(eq(stored), any(), any())).thenReturn(new ItemIngestResult("guid-1", true));
+        when(itemIngest.ingest(eq(stored), any(), any(), anyInt())).thenReturn(new ItemIngestResult("guid-1", true));
 
         assertThat(poller.pollSingleSource(new Source("Fixture", URL))).isEqualTo(1);
         assertThat(stored.getEtag()).isNull();
@@ -333,7 +334,7 @@ class FeedPollerServiceTest {
         when(sources.findByUrl(URL)).thenReturn(Optional.of(stored));
         when(sources.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(fetcher.fetch(URL, OLD_ETAG, OLD_LAST_MODIFIED)).thenReturn(clean200TwoItems());
-        when(itemIngest.ingest(eq(stored), any(), any())).thenReturn(new ItemIngestResult("guid", true));
+        when(itemIngest.ingest(eq(stored), any(), any(), anyInt())).thenReturn(new ItemIngestResult("guid", true));
 
         assertThat(poller.pollSingleSource(new Source("Fixture", URL))).isEqualTo(2);
 
@@ -349,7 +350,7 @@ class FeedPollerServiceTest {
         when(sources.findByUrl(URL)).thenReturn(Optional.of(stored));
         when(sources.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(fetcher.fetch(URL, OLD_ETAG, OLD_LAST_MODIFIED)).thenReturn(clean200());
-        when(itemIngest.ingest(eq(stored), any(), any())).thenReturn(new ItemIngestResult("guid-1", true));
+        when(itemIngest.ingest(eq(stored), any(), any(), anyInt())).thenReturn(new ItemIngestResult("guid-1", true));
 
         assertThat(poller.pollSingleSource(new Source("Fixture", URL))).isEqualTo(1);
     }

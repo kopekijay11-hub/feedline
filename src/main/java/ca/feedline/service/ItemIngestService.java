@@ -97,9 +97,19 @@ public class ItemIngestService {
     }
 
     public ItemIngestResult ingest(FeedSource source, SyndEntry entry, Instant fetchedAt) {
+        return ingest(source, entry, fetchedAt, -1);
+    }
+
+    /**
+     * Ingests one feed entry. {@code index} is the entry's position in the
+     * fetched feed, used to disambiguate synthetic GUIDs for entries that carry
+     * neither a GUID nor a link; a negative index keeps the historic
+     * position-independent behaviour.
+     */
+    public ItemIngestResult ingest(FeedSource source, SyndEntry entry, Instant fetchedAt, int index) {
         String guid;
         try {
-            guid = normalizer.guidFor(entry);
+            guid = normalizer.guidFor(entry, index);
         } catch (RuntimeException e) {
             throw new ItemIngestFailure("UNKNOWN", GUID_ERROR, e);
         }
@@ -107,7 +117,7 @@ public class ItemIngestService {
         try {
             return txTemplate.execute(status -> {
                 FeedSource managedSource = feedSources.findById(source.getId()).orElse(source);
-                Item item = normalizer.normalize(entry, managedSource, fetchedAt);
+                Item item = normalizer.normalize(entry, managedSource, fetchedAt, index);
                 if (items.findBySourceIdAndGuid(source.getId(), item.getGuid()).isPresent()) {
                     if (metrics != null) {
                         metrics.recordIngestDuplicate();

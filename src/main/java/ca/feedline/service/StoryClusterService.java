@@ -174,27 +174,34 @@ public class StoryClusterService {
         Instant cutoff = now.minus(Duration.ofHours(windowHours));
         Instant matchFloor = cutoff.minus(Duration.ofHours(windowHours));
 
-        // load items
-        List<Item> allItems = new ArrayList<>(items.findAll());
+        // load in-window subject items; older items can never be subjects again
+        List<Item> windowItems = items.findByFetchedAtGreaterThanEqual(cutoff);
         Map<Long, Item> itemById = new HashMap<>();
-        for (Item it : allItems) {
+        for (Item it : windowItems) {
             itemById.put(it.getId(), it);
         }
 
-        // load existing clusters
-        List<StoryCluster> dbClusters = new ArrayList<>(clusters.findAll());
+        // load existing clusters that can still gain a member from an in-window
+        // subject (lastSeenAt >= now - 2W)
+        List<StoryCluster> dbClusters = new ArrayList<>(clusters.findByLastSeenAtGreaterThanEqual(matchFloor));
         Map<Long, StoryCluster> clusterById = new HashMap<>();
         for (StoryCluster c : dbClusters) {
             clusterById.put(c.getId(), c);
         }
         Map<Long, List<StoryClusterMember>> membersByCluster = new HashMap<>();
         Set<Long> clusteredItemIds = new HashSet<>();
+        Set<Long> memberItemIds = new HashSet<>();
         for (StoryCluster c : dbClusters) {
             List<StoryClusterMember> ms = members.findByClusterId(c.getId());
             membersByCluster.put(c.getId(), new ArrayList<>(ms));
             for (StoryClusterMember m : ms) {
                 clusteredItemIds.add(m.getItemId());
+                memberItemIds.add(m.getItemId());
             }
+        }
+        // member items of in-window states, fetched by id set instead of a full scan
+        for (Item it : items.findAllById(memberItemIds)) {
+            itemById.putIfAbsent(it.getId(), it);
         }
 
         // in-memory states
@@ -225,7 +232,7 @@ public class StoryClusterService {
 
         // unclustered items sorted; only in-window items enter the pass
         List<Item> unclustered = new ArrayList<>();
-        for (Item it : allItems) {
+        for (Item it : windowItems) {
             if (clusteredItemIds.contains(it.getId())) {
                 continue;
             }
@@ -508,7 +515,7 @@ public class StoryClusterService {
         }
         Instant now = clock.instant();
         Instant cutoff = now.minus(Duration.ofHours(sinceHours));
-        List<StoryCluster> all = clusters.findAll();
+        List<StoryCluster> all = clusters.findByLastSeenAtGreaterThanEqual(cutoff);
         List<ClusterSummaryDto> out = new ArrayList<>();
         for (StoryCluster c : all) {
             if (c.getLastSeenAt().isBefore(cutoff)) {
