@@ -4,6 +4,8 @@
 ![Java 21](https://img.shields.io/badge/Java-21-blue)
 ![Spring Boot 3](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen)
 
+**v1.0.0 · 342 tests · system audit 86/100.**
+
 Feedline is a deterministic news-ingestion service that turns 51 RSS/Atom sources into structured, timestamped facts - instruments, event types, story clusters with importance scores - with no model in the path.
 
 ## Screenshots
@@ -45,7 +47,7 @@ Every figure below comes from a report in this repository.
 |---|---|---|
 | Instrument fixture precision / recall (200 labelled items) | 1.0000 / 0.8485 | [REPORT-INSTRUMENT-EXTRACTION.md](REPORT-INSTRUMENT-EXTRACTION.md) |
 | Event-type fixture precision / recall (200 labelled items) | 0.9130 / 1.0000 | [REPORT-EVENT-TYPES.md](REPORT-EVENT-TYPES.md) |
-| Test suite (`mvn clean verify`) | 339 tests, 0 failures, 0 errors, 0 skipped, SpotBugs 0 | [REPORT-POLLING-CADENCE.md](REPORT-POLLING-CADENCE.md) |
+| Test suite (`mvn clean verify`) | 342 tests, 0 failures, 0 errors, 0 skipped, SpotBugs 0 | [REPORT-POLLING-CADENCE.md](REPORT-POLLING-CADENCE.md) |
 | Steady-state median publish-to-first-seen lag | 294 s (p90 4530 s) | [REPORT-LAG-MEASUREMENT.md](REPORT-LAG-MEASUREMENT.md) |
 | Poll cadence | 60 s x 13 sources, 300 s x 34, 3600 s x 4; 3060 -> 1192 polls/hour | [REPORT-POLLING-CADENCE.md](REPORT-POLLING-CADENCE.md) |
 | Clustered items carrying an event type (live snapshot) | 41 of 3289 (1.25%) | [REPORT-IMPORTANCE-SCORE.md](REPORT-IMPORTANCE-SCORE.md) |
@@ -217,7 +219,7 @@ Import every subscription at once with `/feed/index.opml`.
 mvn clean verify
 ```
 
-The full local gate: JDK `HttpServer`/MockWebServer wire tests, Testcontainers PostgreSQL and Kafka integration tests (all under Surefire), plus SpotBugs with `failOnError=true`. Current baseline: 339 tests, 0 failures/errors/skips, 0 SpotBugs findings ([REPORT-POLLING-CADENCE.md](REPORT-POLLING-CADENCE.md)).
+The full local gate: JDK `HttpServer`/MockWebServer wire tests, Testcontainers PostgreSQL and Kafka integration tests (all under Surefire), plus SpotBugs with `failOnError=true`. Current baseline: 342 tests, 0 failures/errors/skips, 0 SpotBugs findings ([REPORT-POLLING-CADENCE.md](REPORT-POLLING-CADENCE.md)).
 
 Tests a reader should know exist:
 
