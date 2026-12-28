@@ -64,6 +64,7 @@ h2 { margin: 0; font-size: 20px; }
 .panel-state.state-empty { color: var(--muted); }
 .panel-state.state-error { color: #ffd6d6; border-color: rgba(255,107,107,0.4); background: rgba(255,107,107,0.14); }
 .panel-state.state-stale { color: #ffe7c2; border-color: rgba(255,191,71,0.4); background: rgba(255,191,71,0.14); }
+.panel-state.state-offline { color: #ffe7c2; border-color: rgba(255,191,71,0.4); background: rgba(255,191,71,0.14); }
 
 .status-banner {
   display: flex; flex-direction: column; gap: 4px;
@@ -82,6 +83,8 @@ h2 { margin: 0; font-size: 20px; }
 .status-banner.state-up { border-color: rgba(57,217,138,0.35); }
 .status-banner.state-down { border-color: rgba(255,107,107,0.35); background: rgba(255,107,107,0.08); }
 .status-banner.state-degraded { border-color: rgba(255,191,71,0.35); }
+.status-banner.state-offline { border-color: rgba(255,191,71,0.35); background: rgba(255,191,71,0.08); }
+.status-banner.state-offline .status-dot { background: var(--warn); }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .stat { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-panel-2); }

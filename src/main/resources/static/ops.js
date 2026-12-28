@@ -17,6 +17,7 @@
     lastScorecards: [],
     categories: {},
     selectedSourceIds: new Set(),
+    offline: false,
     panel: {
       health: { lastUpdated: null, hasData: false },
       sources: { lastUpdated: null, hasData: false },
@@ -186,8 +187,20 @@
     try {
       res = await fetch(url, { ...options, headers, cache: 'no-store' });
     } catch (e) {
-      throw { title: 'Network error', detail: e.message || String(e) };
+      state.offline = true;
+      throw { offline: true, title: 'Network error', detail: e.message || String(e) };
     }
+    if (res.headers.get('x-offline') === 'true') {
+      state.offline = true;
+      throw {
+        offline: true,
+        status: res.status,
+        title: 'Offline',
+        detail: 'No network connection — data is not live',
+        body: res.body,
+      };
+    }
+    state.offline = false;
     const ct = res.headers.get('content-type') || '';
     let body = null;
     let text = '';
@@ -230,16 +243,16 @@
   function setPanelState(name, status, text) {
     const elState = ui[name + 'State'];
     if (!elState) return;
-    elState.classList.remove('state-loading', 'state-ready', 'state-empty', 'state-error', 'state-stale');
+    elState.classList.remove('state-loading', 'state-ready', 'state-empty', 'state-error', 'state-stale', 'state-offline');
     elState.classList.add('state-' + status);
     if (text != null) elState.textContent = text;
     else {
-      const labels = { loading: 'Loading…', ready: 'Up to date', empty: 'Empty', error: 'Error', stale: 'Stale' };
+      const labels = { loading: 'Loading…', ready: 'Up to date', empty: 'Empty', error: 'Error', stale: 'Stale', offline: 'Offline' };
       elState.textContent = labels[status] || status;
     }
     const panel = document.querySelector(`[data-panel="${name}"]`);
     if (panel) {
-      panel.classList.remove('is-loading', 'is-ready', 'is-empty', 'is-error', 'is-stale');
+      panel.classList.remove('is-loading', 'is-ready', 'is-empty', 'is-error', 'is-stale', 'is-offline');
       panel.classList.add('is-' + status);
       panel.setAttribute('data-state', status);
     }
@@ -306,6 +319,12 @@
       state.actuatorOk = true;
       return true;
     } catch (err) {
+      if (err && err.offline) {
+        ui.actuatorStatus.innerHTML = badge('DOWN');
+        ui.actuatorDetail.textContent = 'Offline — no network';
+        state.actuatorOk = false;
+        throw err;
+      }
       ui.actuatorStatus.innerHTML = badge('DOWN');
       ui.actuatorDetail.textContent = 'GET /actuator/health failed';
       state.actuatorOk = false;
@@ -324,7 +343,14 @@
       clearError(ui.healthError);
       return true;
      } catch (err) {
-       const closed = adminClosedMessage(err);
+        if (err && err.offline) {
+          ui.outboxPending.textContent = '\u2014';
+          ui.outboxPublished.textContent = '\u2014';
+          ui.outboxPoison.textContent = '\u2014';
+          ui.adminSummary.textContent = 'Offline — no network';
+          throw err;
+        }
+        const closed = adminClosedMessage(err);
       ui.outboxPending.textContent = '\u2014';
       ui.outboxPublished.textContent = '\u2014';
       ui.outboxPoison.textContent = '\u2014';
@@ -417,6 +443,11 @@
       }
       return true;
     } catch (err) {
+      if (err && err.offline) {
+        setPanelState('sources', 'offline', 'Offline — no network');
+        showError(ui.sourcesError, err);
+        throw err;
+      }
       if (state.panel.sources.hasData) {
         setPanelState('sources', 'stale', `Last updated ${fmtClock(state.panel.sources.lastUpdated)} — refresh failed`);
         showError(ui.sourcesError, err);
@@ -462,7 +493,11 @@
     let text = 'Checking service health…';
     let detail = 'Loading sources and health checks…';
     let cls = 'loading';
-    if (actuatorOk === false) {
+    if (state.offline) {
+      text = 'Offline — no network connection';
+      detail = 'Data is not live until network returns.';
+      cls = 'degraded';
+    } else if (actuatorOk === false) {
       text = 'Service unreachable';
       detail = 'The health check failed. Is the backend running?';
       cls = 'down';
@@ -496,7 +531,7 @@
     ui.overallStatusText.textContent = text;
     ui.overallStatusDetail.textContent = detail;
     ui.overallStatus.setAttribute('data-state', cls);
-    ui.overallStatus.classList.remove('state-up', 'state-down', 'state-degraded', 'state-loading', 'state-empty');
+    ui.overallStatus.classList.remove('state-up', 'state-down', 'state-degraded', 'state-loading', 'state-empty', 'state-offline');
     ui.overallStatus.classList.add('state-' + cls);
       try {
         window.dispatchEvent(new CustomEvent('fl-health', { detail: {
@@ -704,6 +739,10 @@
         setPanelState('items', 'ready', `Last updated ${fmtClock(now)}`);
       }
     } catch (err) {
+      if (err && err.offline) {
+        setPanelState('items', 'offline', 'Offline — no network');
+        showError(ui.itemsError, err);
+      }
       if (state.panel.items.hasData) {
         setPanelState('items', 'stale', `Last updated ${fmtClock(state.panel.items.lastUpdated)} — refresh failed`);
         showError(ui.itemsError, err);
@@ -754,6 +793,11 @@
       }
       return true;
     } catch (err) {
+      if (err && err.offline) {
+        setPanelState('clusters', 'offline', 'Offline — no network');
+        showError(ui.clustersError, err);
+        throw err;
+      }
       if (state.panel.clusters.hasData) {
         setPanelState('clusters', 'stale', `Last updated ${fmtClock(state.panel.clusters.lastUpdated)} — refresh failed`);
         showError(ui.clustersError, err);
@@ -806,6 +850,11 @@
       }
       return true;
     } catch (err) {
+      if (err && err.offline) {
+        setPanelState('importance', 'offline', 'Offline — no network');
+        showError(ui.importanceError, err);
+        throw err;
+      }
       if (state.panel.importance.hasData) {
         setPanelState('importance', 'stale', `Last updated ${fmtClock(state.panel.importance.lastUpdated)} — refresh failed`);
         showError(ui.importanceError, err);
@@ -852,6 +901,11 @@
       }
       return true;
     } catch (err) {
+      if (err && err.offline) {
+        setPanelState('published', 'offline', 'Offline — no network');
+        showError(ui.publishedError, err);
+        throw err;
+      }
       if (state.panel.published.hasData) {
         setPanelState('published', 'stale', `Last updated ${fmtClock(state.panel.published.lastUpdated)} — refresh failed`);
         showError(ui.publishedError, err);

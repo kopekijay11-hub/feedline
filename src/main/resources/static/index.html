@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1117">
+  <link rel="manifest" href="/manifest.json">
   <title>Feedline Ops Dashboard</title>
   <link rel="stylesheet" href="/ops.css">
   <link rel="alternate" type="application/rss+xml" title="All" href="/feed/all.xml">
@@ -390,5 +392,10 @@
   <script src="/subscribe.js" defer></script>
   <script src="/status.js" defer></script>
   <script src="/officials.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    }
+  </script>
 </body>
 </html>
