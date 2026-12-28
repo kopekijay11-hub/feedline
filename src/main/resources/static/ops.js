@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Other'];
+  const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Jobs', 'Other'];
 
   const state = {
     adminKey: '',

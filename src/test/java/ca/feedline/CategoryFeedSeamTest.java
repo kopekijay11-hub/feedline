@@ -156,4 +156,30 @@ class CategoryFeedSeamTest {
             assertThat(body).contains(path);
         }
     }
+
+    @Test
+    void jobsCategoryFeedRendersAdmittedJobSources() throws Exception {
+        FeedSource jobs = sources.save(new FeedSource("We Work Remotely",
+                "https://weworkremotely.com/remote-jobs.rss"));
+        Instant base = Instant.parse("2026-12-28T12:00:00Z");
+        items.save(new Item(jobs, "jobs-1", "https://weworkremotely.com/remote-jobs.rss/1",
+                "Remote jobs item 1", "summary 1", base, base));
+
+        MvcResult result = mockMvc.perform(get("/feed/jobs.xml"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=60"))
+                .andReturn();
+        String body = result.getResponse().getContentAsString();
+        assertThat(result.getResponse().getContentType()).contains("application/rss+xml");
+        assertThat(body).contains("<title>Feedline \u2014 Jobs</title>");
+        assertThat(body).contains("Remote jobs item 1");
+
+        SyndFeed feed = new SyndFeedInput().build(new StringReader(body));
+        assertThat(feed.getEntries()).hasSize(1);
+
+        String opml = mockMvc.perform(get("/feed/index.opml"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(opml).contains("/feed/jobs.xml");
+    }
 }
