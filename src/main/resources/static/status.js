@@ -1,26 +1,10 @@
-// Feedline dashboard status strip (pinned tiles above both views).
+// Feedline dashboard status strip (one-line health summary directly under the top bar).
 // Data arrives via CustomEvents dispatched by ops.js after each
 // health refresh: 'fl-health' (sources/actuator/poll) and
 // 'fl-outbox' (outbox counts, or null when unavailable).
 (function () {
-  var TILES = [
-    { id: 'ss-sources', label: 'Sources' },
-    { id: 'ss-poll', label: 'Last poll' },
-    { id: 'ss-waiting', label: 'Outbox waiting' },
-    { id: 'ss-poisoned', label: 'Outbox poisoned' },
-    { id: 'ss-system', label: 'System' }
-  ];
   var health = null;
   var outbox; // undefined = never reported, null = unavailable
-
-  function setTile(id, text, stateName) {
-    var root = document.getElementById(id);
-    if (!root) return;
-    var v = root.querySelector('.ss-value');
-    if (v) v.textContent = text;
-    if (stateName) root.setAttribute('data-state', stateName);
-    else root.removeAttribute('data-state');
-  }
 
   function ageText(iso) {
     if (!iso) return '—';
@@ -66,25 +50,54 @@
     badge.textContent = count > 0 ? String(count) : '!';
   }
 
-  function render() {
-    if (!document.getElementById('ss-sources')) return;
-    if (health && health.total != null) {
-      setTile('ss-sources', health.up + '/' + health.total + ' up',
-        health.needing > 0 ? 'warn' : 'ok');
-      setTile('ss-poll', ageText(health.lastCompletedPollCycle),
-        health.heartbeatStale ? 'warn' : null);
-      if (health.actuatorOk === true) setTile('ss-system', 'UP', 'ok');
-      else if (health.actuatorOk === false) setTile('ss-system', 'DOWN', 'bad');
-      else setTile('ss-system', '…', null);
+  function stripStateName() {
+    if (!health) return 'loading';
+    if (health.offline) return 'degraded';
+    if (health.actuatorOk === false) return 'down';
+    if (health.needing > 0 || health.heartbeatStale) return 'degraded';
+    return 'ok';
+  }
+
+  function stripLine() {
+    if (!health || (health.total == null && health.actuatorOk !== true && health.actuatorOk !== false)) {
+      return 'Checking service health…';
+    }
+    if (health.offline) {
+      return '● Offline — no network connection';
+    }
+    var parts = [];
+    if (health.actuatorOk === false) {
+      parts.push('● Service health down');
+    } else if (health.needing > 0) {
+      parts.push('● ' + health.needing + ' of ' + health.total + ' sources need attention');
+    } else if (health.heartbeatStale) {
+      parts.push('● Polling heartbeat is stale');
+    } else {
+      parts.push('● All sources healthy');
+    }
+    if (health.total != null && health.up != null) {
+      parts.push(health.up + '/' + health.total + ' up');
+    }
+    parts.push('last poll ' + ageText(health.lastCompletedPollCycle));
+    if (health.actuatorOk === true) {
+      parts.push('SYSTEM UP');
+    } else {
+      parts.push('SYSTEM DOWN');
     }
     if (outbox) {
-      setTile('ss-waiting', String(outbox.pendingCount), null);
-      setTile('ss-poisoned', String(outbox.poisonedCount),
-        outbox.poisonedCount > 0 ? 'bad' : 'ok');
-    } else {
-      setTile('ss-waiting', '—', null);
-      setTile('ss-poisoned', '—', null);
+      if (outbox.pendingCount > 0) parts.push('Outbox waiting: ' + outbox.pendingCount);
+      if (outbox.poisonedCount > 0) parts.push('Outbox poisoned: ' + outbox.poisonedCount);
     }
+    return parts.join(' · ');
+  }
+
+  function render() {
+    var strip = document.getElementById('status-strip');
+    if (!strip) return;
+    var stateName = stripStateName();
+    if (document.body.classList.contains('alerts-muted')) stateName = 'muted';
+    strip.textContent = stripLine();
+    strip.setAttribute('data-state', stateName);
     renderOpsBadge();
   }
 
@@ -92,20 +105,6 @@
     var strip = document.getElementById('status-strip');
     if (!strip || strip.getAttribute('data-built')) return;
     strip.setAttribute('data-built', '1');
-    TILES.forEach(function (t) {
-      var d = document.createElement('div');
-      d.className = 'ss-tile';
-      d.id = t.id;
-      var l = document.createElement('div');
-      l.className = 'ss-label';
-      l.textContent = t.label;
-      var v = document.createElement('div');
-      v.className = 'ss-value';
-      v.textContent = '…';
-      d.appendChild(l);
-      d.appendChild(v);
-      strip.appendChild(d);
-    });
     window.addEventListener('fl-health', function (e) {
       health = e.detail || null;
       render();
@@ -115,13 +114,12 @@
       render();
     });
     window.setInterval(function () {
-      if (health) {
-        setTile('ss-poll', ageText(health.lastCompletedPollCycle),
-          health.heartbeatStale ? 'warn' : null);
-      }
+      if (health) render();
     }, 30000);
     render();
   }
+
+  window.refreshStatusStrip = render;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', build);

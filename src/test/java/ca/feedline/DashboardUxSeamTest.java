@@ -62,13 +62,14 @@ class DashboardUxSeamTest {
         int topbar = html.indexOf("<header");
         int adminKey = html.indexOf("id=\"admin-key\"");
         assertThat(adminKey).isGreaterThan(topbar);
+        assertThat(html).doesNotContain("Operations dashboard");
+        assertThat(html).doesNotContain("id=\"overall-status\"");
     }
 
     @Test
     void topBarComesFirstReaderPanelsStayInOrderOpsControlsComeLast() throws Exception {
         String html = html();
         int topbar = html.indexOf("<header");
-        int statusBanner = html.indexOf("id=\"overall-status\"");
         int statusStrip = html.indexOf("id=\"status-strip\"");
         int reader = html.indexOf("id=\"view-reader\"");
         int clusters = html.indexOf("data-panel=\"clusters\"");
@@ -81,8 +82,7 @@ class DashboardUxSeamTest {
         int subscribe = html.indexOf("data-panel=\"subscribe\"");
         int adminPanel = html.indexOf("data-panel=\"admin\"");
         int opsControls = html.indexOf("id=\"ops-controls\"");
-        assertThat(topbar).isLessThan(statusBanner);
-        assertThat(statusBanner).isLessThan(statusStrip);
+        assertThat(topbar).isLessThan(statusStrip);
         assertThat(statusStrip).isLessThan(reader);
         assertThat(clusters).isLessThan(items);
         assertThat(items).isLessThan(jobs);

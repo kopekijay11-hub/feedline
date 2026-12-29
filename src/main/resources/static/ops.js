@@ -90,9 +90,6 @@
     searchCount: el('search-count'),
     searchBody: el('search-results-body'),
     searchError: el('search-error'),
-    overallStatus: el('overall-status'),
-    overallStatusText: el('overall-status-text'),
-    overallStatusDetail: el('overall-status-detail'),
     actuatorStatus: el('actuator-status'),
     actuatorDetail: el('actuator-detail'),
     outboxPending: el('outbox-pending'),
@@ -215,13 +212,13 @@
   }
 
   function banner(msg, isError) {
-    // Use a transient top-of-page status line via overall detail? Keep simple console-safe: reuse overall-status detail temporarily.
-    ui.overallStatusDetail.textContent = msg;
-    ui.overallStatusDetail.style.color = isError ? '#ffd6d6' : '#d7ecff';
+    // Transient message in the one-line status strip; restore the
+    // health line after the timeout.
+    var strip = document.getElementById('status-strip');
+    if (strip) strip.textContent = msg;
     clearTimeout(banner._timer);
     banner._timer = setTimeout(() => {
-      ui.overallStatusDetail.style.color = '';
-      updateOverallStatus();
+      if (strip && typeof window.refreshStatusStrip === 'function') window.refreshStatusStrip();
     }, 4000);
   }
 
@@ -557,59 +554,17 @@
     const actuatorOk = state.actuatorOk;
     const sources = state.lastSources;
     const aggregate = state.lastSourcesAggregate;
-    let text = 'Checking service health…';
-    let detail = 'Loading sources and health checks…';
-    let cls = 'loading';
-    if (state.offline) {
-      text = 'Offline — no network connection';
-      detail = 'Data is not live until network returns.';
-      cls = 'degraded';
-    } else if (actuatorOk === false) {
-      text = 'Service unreachable';
-      detail = 'The health check failed. Is the backend running?';
-      cls = 'down';
-    } else if (!sources) {
-      text = 'Checking service health…';
-      detail = 'Loading sources and health checks…';
-      cls = 'loading';
-    } else {
-      const total = sources.length;
-      const needing = sources.filter(s => s.state !== 'UP' && s.state !== 'DISABLED').length;
-      const active = sources.filter(s => s.state !== 'DISABLED').length;
-      const heartbeatStale = !!(aggregate && aggregate.heartbeatStale);
-      if (total === 0) {
-        text = 'No sources registered';
-        detail = 'Add feed sources to begin ingestion.';
-        cls = 'empty';
-      } else if (needing === 0 && !heartbeatStale) {
-        text = 'All sources healthy';
-        detail = `${total} source${total === 1 ? '' : 's'} polling normally.`;
-        cls = 'up';
-      } else if (needing > 0) {
-        text = `${needing} of ${active} source${active === 1 ? '' : 's'} need attention`;
-        detail = `${sources.length - needing} healthy, ${needing} need attention.`;
-        cls = 'down';
-      } else {
-        text = 'Polling heartbeat is stale';
-        detail = 'No recent poll cycle completed.';
-        cls = 'degraded';
-      }
-    }
-    ui.overallStatusText.textContent = text;
-    ui.overallStatusDetail.textContent = detail;
-    ui.overallStatus.setAttribute('data-state', cls);
-    ui.overallStatus.classList.remove('state-up', 'state-down', 'state-degraded', 'state-loading', 'state-empty', 'state-offline');
-    ui.overallStatus.classList.add('state-' + cls);
-      try {
-        window.dispatchEvent(new CustomEvent('fl-health', { detail: {
-          actuatorOk: actuatorOk,
-          total: sources ? sources.length : null,
-          up: sources ? sources.filter(s => s.state === 'UP').length : null,
-          needing: sources ? sources.filter(s => s.state !== 'UP' && s.state !== 'DISABLED').length : null,
-          heartbeatStale: !!(aggregate && aggregate.heartbeatStale),
-          lastCompletedPollCycle: aggregate ? (aggregate.lastCompletedPollCycle || null) : null
-        } }));
-      } catch (_) {}
+    try {
+      window.dispatchEvent(new CustomEvent('fl-health', { detail: {
+        offline: !!state.offline,
+        actuatorOk: actuatorOk,
+        total: sources ? sources.length : null,
+        up: sources ? sources.filter(s => s.state === 'UP').length : null,
+        needing: sources ? sources.filter(s => s.state !== 'UP' && s.state !== 'DISABLED').length : null,
+        heartbeatStale: !!(aggregate && aggregate.heartbeatStale),
+        lastCompletedPollCycle: aggregate ? (aggregate.lastCompletedPollCycle || null) : null
+      } }));
+    } catch (_) {}
   }
 
   function topBarHealthState() {

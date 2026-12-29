@@ -286,7 +286,7 @@ class OpsDashboardSeamTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(css).contains(".status-strip");
-        assertThat(css).contains(".ss-tile");
+        assertThat(css).doesNotContain(".ss-tile");
     }
 
     @Test
