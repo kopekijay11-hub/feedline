@@ -522,6 +522,8 @@ public class FeedProperties {
         private boolean enabled = true;
         private String apiKey;
         private String headerName = "X-Admin-Token";
+        private int rateLimitMaxRequests = 60;
+        private int rateLimitWindowSeconds = 60;
 
         public boolean isEnabled() {
             return enabled;
@@ -545,6 +547,22 @@ public class FeedProperties {
 
         public void setHeaderName(String headerName) {
             this.headerName = headerName;
+        }
+
+        public int getRateLimitMaxRequests() {
+            return rateLimitMaxRequests;
+        }
+
+        public void setRateLimitMaxRequests(int rateLimitMaxRequests) {
+            this.rateLimitMaxRequests = rateLimitMaxRequests <= 0 ? 60 : rateLimitMaxRequests;
+        }
+
+        public int getRateLimitWindowSeconds() {
+            return rateLimitWindowSeconds;
+        }
+
+        public void setRateLimitWindowSeconds(int rateLimitWindowSeconds) {
+            this.rateLimitWindowSeconds = rateLimitWindowSeconds <= 0 ? 60 : rateLimitWindowSeconds;
         }
     }
 

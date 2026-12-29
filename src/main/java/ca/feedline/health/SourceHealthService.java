@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -153,6 +155,20 @@ public class SourceHealthService {
 
     public SourceHealthDetail healthFor(FeedSource source) {
         Instant now = Instant.now();
+        Integer maxWindow = fetchWindows.findMaxWindowSizeSince(source.getId(), now.minus(7, java.time.temporal.ChronoUnit.DAYS));
+        return healthFor(source, now, maxWindow,
+                skips.countBySourceId(source.getId()),
+                skips.sumOccurrencesBySourceId(source.getId()));
+    }
+
+    /**
+     * Core detail builder. {@code maxWindow}, {@code skipCount}, and
+     * {@code skipSum} are supplied by the caller; {@link #aggregate()} and
+     * {@link #scorecards()} batch them into per-source maps to avoid an N+1
+     * of per-source window/skip queries.
+     */
+    private SourceHealthDetail healthFor(FeedSource source, Instant now, Integer maxWindow,
+                                         Long skipCount, Long skipSum) {
         // Staleness keeps its meaning (two poll intervals) but uses the
         // source's own cadence, otherwise a 5-minute source would look
         // degraded between every poll.
@@ -182,7 +198,6 @@ public class SourceHealthService {
         Long secondsSince = (lastSuccess == null) ? null : Duration.between(lastSuccess, now).toSeconds();
         boolean validatorsPresent = source.getEtag() != null || source.getLastModified() != null;
         Instant sevenDaysAgo = now.minus(7, java.time.temporal.ChronoUnit.DAYS);
-        Integer maxWindow = fetchWindows.findMaxWindowSizeSince(source.getId(), sevenDaysAgo);
         boolean newItemInTrailing7d = source.getLastNewItemAt() != null
                 && !source.getLastNewItemAt().isBefore(sevenDaysAgo);
         boolean lowFrequencyOfficial = isLowFrequency(resolveCadence(source));
@@ -203,8 +218,8 @@ public class SourceHealthService {
                 source.getLastNewItemAt(),
                 contentFreshness(source, now),
                 interval.toSeconds(),
-                skips.countBySourceId(source.getId()),
-                skips.sumOccurrencesBySourceId(source.getId()),
+                skipCount == null ? 0L : skipCount,
+                skipSum == null ? 0L : skipSum,
                 maxWindow,
                 newItemInTrailing7d,
                 lowFrequencyOfficial
@@ -219,8 +234,19 @@ public class SourceHealthService {
 
     public SourcesHealth aggregate() {
         Duration interval = pollInterval();
-        List<SourceHealthDetail> details = sources.findAll().stream()
-                .map(this::healthFor).toList();
+        Instant now = Instant.now();
+        Instant sevenDaysAgo = now.minus(7, java.time.temporal.ChronoUnit.DAYS);
+        List<FeedSource> all = sources.findAll();
+        Map<Long, Integer> maxWindows = toMaxWindowMap(fetchWindows.findMaxWindowSizesSince(sevenDaysAgo));
+        Map<Long, Long> skipCounts = toSkipCountMap(skips.countBySourceIdGrouped());
+        Map<Long, Long> skipSums = toSkipSumMap(skips.sumOccurrencesBySourceIdGrouped());
+        List<SourceHealthDetail> details = new ArrayList<>(all.size());
+        for (FeedSource source : all) {
+            details.add(healthFor(source, now,
+                    maxWindows.get(source.getId()),
+                    skipCounts.get(source.getId()),
+                    skipSums.get(source.getId())));
+        }
         Instant heartbeat = lastCompletedPollCycle();
         boolean heartbeatStale = heartbeatStale();
         boolean anyDegraded = details.stream()
@@ -232,11 +258,50 @@ public class SourceHealthService {
     }
 
     public List<SourceScorecard> scorecards() {
-        return sources.findAll().stream()
-                .map(this::healthFor)
+        Instant now = Instant.now();
+        Instant sevenDaysAgo = now.minus(7, java.time.temporal.ChronoUnit.DAYS);
+        List<FeedSource> all = sources.findAll();
+        Map<Long, Integer> maxWindows = toMaxWindowMap(fetchWindows.findMaxWindowSizesSince(sevenDaysAgo));
+        Map<Long, Long> skipCounts = toSkipCountMap(skips.countBySourceIdGrouped());
+        Map<Long, Long> skipSums = toSkipSumMap(skips.sumOccurrencesBySourceIdGrouped());
+        return all.stream()
+                .map(source -> healthFor(source, now,
+                        maxWindows.get(source.getId()),
+                        skipCounts.get(source.getId()),
+                        skipSums.get(source.getId())))
                 .map(SourceScorecardCalculator::score)
                 .sorted(java.util.Comparator.comparing(SourceScorecard::id, java.util.Comparator.nullsLast(Long::compareTo)))
                 .toList();
+    }
+
+    private static Map<Long, Integer> toMaxWindowMap(List<Object[]> rows) {
+        Map<Long, Integer> map = new HashMap<>();
+        for (Object[] r : rows) {
+            if (r.length >= 2 && r[0] != null && r[1] != null) {
+                map.put(((Number) r[0]).longValue(), ((Number) r[1]).intValue());
+            }
+        }
+        return map;
+    }
+
+    private static Map<Long, Long> toSkipCountMap(List<Object[]> rows) {
+        Map<Long, Long> map = new HashMap<>();
+        for (Object[] r : rows) {
+            if (r.length >= 2 && r[0] != null && r[1] != null) {
+                map.put(((Number) r[0]).longValue(), ((Number) r[1]).longValue());
+            }
+        }
+        return map;
+    }
+
+    private static Map<Long, Long> toSkipSumMap(List<Object[]> rows) {
+        Map<Long, Long> map = new HashMap<>();
+        for (Object[] r : rows) {
+            if (r.length >= 2 && r[0] != null && r[1] != null) {
+                map.put(((Number) r[0]).longValue(), ((Number) r[1]).longValue());
+            }
+        }
+        return map;
     }
 
     private void updateMetrics(List<SourceHealthDetail> details) {

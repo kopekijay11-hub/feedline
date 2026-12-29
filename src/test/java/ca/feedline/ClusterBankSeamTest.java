@@ -162,6 +162,17 @@ class ClusterBankSeamTest {
         byId.put(1L, itemA);
         byId.put(2L, itemB);
         when(items.findById(anyLong())).thenAnswer(inv -> Optional.ofNullable(byId.get(inv.getArgument(0))));
+        when(items.findAllById(any())).thenAnswer(inv -> {
+            List<Long> ids = (List<Long>) inv.getArgument(0);
+            List<Item> out = new ArrayList<>();
+            for (Long id : ids) {
+                Item it = byId.get(id);
+                if (it != null) {
+                    out.add(it);
+                }
+            }
+            return out;
+        });
 
         StoryClusterMemberRepository members = mock(StoryClusterMemberRepository.class);
         when(members.findByClusterId(anyLong())).thenAnswer(inv -> {

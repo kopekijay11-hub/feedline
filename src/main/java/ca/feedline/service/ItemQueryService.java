@@ -85,24 +85,7 @@ public class ItemQueryService {
 
     public ItemsPage list(Long source, String sources, String q, Instant from, Instant to, Instant fetchedFrom,
                           Instant fetchedTo, String cursor, int requestedSize) {
-        java.util.List<Long> parsed = null;
-        if (sources != null && !sources.isBlank()) {
-            parsed = new java.util.ArrayList<>();
-            for (String part : sources.split(",")) {
-                String t = part.trim();
-                if (t.isEmpty()) {
-                    continue;
-                }
-                try {
-                    parsed.add(Long.valueOf(t));
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("invalid source id: " + t);
-                }
-            }
-            if (parsed.isEmpty()) {
-                parsed = null;
-            }
-        }
+        java.util.List<Long> parsed = parseSources(sources);
         return list(source, parsed, q, from, to, fetchedFrom, fetchedTo, cursor, requestedSize);
     }
 
@@ -118,24 +101,7 @@ public class ItemQueryService {
 
     public ItemsPage list(Long source, String sources, String q, Instant from, Instant to, Instant fetchedFrom,
                           Instant fetchedTo, String cursor, int requestedSize, String sort) {
-        java.util.List<Long> parsed = null;
-        if (sources != null && !sources.isBlank()) {
-            parsed = new java.util.ArrayList<>();
-            for (String part : sources.split(",")) {
-                String t = part.trim();
-                if (t.isEmpty()) {
-                    continue;
-                }
-                try {
-                    parsed.add(Long.valueOf(t));
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("invalid source id: " + t);
-                }
-            }
-            if (parsed.isEmpty()) {
-                parsed = null;
-            }
-        }
+        java.util.List<Long> parsed = parseSources(sources);
         return list(source, parsed, q, from, to, fetchedFrom, fetchedTo, cursor, requestedSize, sort);
     }
 
@@ -158,24 +124,7 @@ public class ItemQueryService {
 
     public ItemsPage list(Long source, String sources, String q, String sort, Instant from, Instant to, Instant fetchedFrom,
                           Instant fetchedTo, String cursor, int requestedSize) {
-        java.util.List<Long> parsed = null;
-        if (sources != null && !sources.isBlank()) {
-            parsed = new java.util.ArrayList<>();
-            for (String part : sources.split(",")) {
-                String t = part.trim();
-                if (t.isEmpty()) {
-                    continue;
-                }
-                try {
-                    parsed.add(Long.valueOf(t));
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("invalid source id: " + t);
-                }
-            }
-            if (parsed.isEmpty()) {
-                parsed = null;
-            }
-        }
+        java.util.List<Long> parsed = parseSources(sources);
         return list(source, parsed, q, from, to, fetchedFrom, fetchedTo, cursor, requestedSize, sort);
     }
 
@@ -285,10 +234,7 @@ public class ItemQueryService {
                             + "FROM items i LEFT JOIN story_cluster_members scm ON scm.item_id = i.id "
                             + "LEFT JOIN (SELECT cluster_id, COUNT(*) AS cnt FROM story_cluster_members GROUP BY cluster_id) cs "
                             + "ON cs.cluster_id = scm.cluster_id "
-                            + where.toString().replace("source_id", "i.source_id")
-                                  .replace("search_vector", "i.search_vector")
-                                  .replace("published_at", "i.published_at")
-                                  .replace("fetched_at", "i.fetched_at"));
+                            + qualifyPageWhere(where));
             if (c != null) {
                 pageSql.append(" AND (COALESCE(cs.cnt, 1) < :cs OR (COALESCE(cs.cnt, 1) = :cs AND i.fetched_at < :cf) OR (COALESCE(cs.cnt, 1) = :cs AND i.fetched_at = :cf AND i.id < :ci))");
             }
@@ -297,10 +243,7 @@ public class ItemQueryService {
             pageSql = new StringBuilder(
                     "SELECT i.id, i.source_id, i.guid, i.link, i.title, i.summary, i.published_at, i.fetched_at, scm.cluster_id "
                             + "FROM items i LEFT JOIN story_cluster_members scm ON scm.item_id = i.id "
-                            + where.toString().replace("source_id", "i.source_id")
-                                  .replace("search_vector", "i.search_vector")
-                                  .replace("published_at", "i.published_at")
-                                  .replace("fetched_at", "i.fetched_at"));
+                            + qualifyPageWhere(where));
             if (c != null) {
                 pageSql.append(" AND (i.fetched_at < :cf OR (i.fetched_at = :cf AND i.id < :ci))");
             }
@@ -404,6 +347,47 @@ public class ItemQueryService {
                 clusterId,
                 clusterSize
         );
+    }
+
+    /**
+     * Qualify the four item columns for the page query (which aliases {@code items} as
+     * {@code i}). The count query runs against an unaliased {@code items} and keeps the
+     * unqualified column names. Extracted here so the qualification happens in one place
+     * instead of two inline replace chains.
+     */
+    private static String qualifyPageWhere(StringBuilder where) {
+        return where.toString()
+                .replace("source_id", "i.source_id")
+                .replace("search_vector", "i.search_vector")
+                .replace("published_at", "i.published_at")
+                .replace("fetched_at", "i.fetched_at");
+    }
+
+    /**
+     * Parse a comma-separated source id list into {@link Long}s, or {@code null} when
+     * blank. Invalid ids surface as {@link IllegalArgumentException}. Consolidates the
+     * previously duplicated CSV parsing across the {@code list(String sources)} overloads.
+     */
+    private static java.util.List<Long> parseSources(String sources) {
+        if (sources == null || sources.isBlank()) {
+            return null;
+        }
+        java.util.List<Long> parsed = new java.util.ArrayList<>();
+        for (String part : sources.split(",")) {
+            String t = part.trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            try {
+                parsed.add(Long.valueOf(t));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("invalid source id: " + t);
+            }
+        }
+        if (parsed.isEmpty()) {
+            return null;
+        }
+        return parsed;
     }
 
     private void bindParams(Query q, java.util.List<Long> sources, String text, Instant from, Instant to,

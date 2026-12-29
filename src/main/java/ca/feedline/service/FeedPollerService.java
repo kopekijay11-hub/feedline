@@ -502,36 +502,6 @@ public class FeedPollerService {
         }
     }
 
-    // Aliases for alternative naming.
-    public List<FeedSource> claimDue() {
-        return claimDueSources();
-    }
-
-    public List<FeedSource> claimSources() {
-        return claimDueSources();
-    }
-
-    public List<FeedSource> leaseDueSources() {
-        return claimDueSources();
-    }
-
-    public List<FeedSource> pollClaimedSources() {
-        List<FeedSource> claimed = claimDueSources();
-        int ignored = 0;
-        for (FeedSource source : claimed) {
-            try {
-                ignored += pollSource(source);
-            } catch (Exception ex) {
-                log.error("Error polling claimed source {}: {}", source.getUrl(), ex.getMessage());
-            }
-        }
-        return claimed;
-    }
-
-    public List<FeedSource> claimAndPoll() {
-        return pollClaimedSources();
-    }
-
     public void releaseLease(FeedSource source) {
         if (source != null && source.getId() != null) {
             releaseLease(source.getId());
@@ -554,25 +524,19 @@ public class FeedPollerService {
         }
     }
 
-    public void clearLease(FeedSource source) {
-        releaseLease(source);
-    }
-
-    public void clearLease(Long sourceId) {
-        releaseLease(sourceId);
-    }
-
     private void releaseLeaseQuietly(Long sourceId) {
         if (sourceId == null) {
             return;
         }
         try {
             feedSources.releaseLease(sourceId);
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
+            log.debug("release lease failed for source {}: {}", sourceId, ex.getMessage());
         }
         try {
             feedSources.releaseLease(sourceId, workerId);
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
+            log.debug("release lease(owner) failed for source {}: {}", sourceId, ex.getMessage());
         }
     }
 

@@ -200,9 +200,10 @@ public class ClusterBankService {
         List<StoryClusterMember> ms = new ArrayList<>(msRaw == null ? List.of() : msRaw);
         ms.sort(Comparator.comparingLong(StoryClusterMember::getItemId));
         List<Long> itemIds = ms.stream().map(StoryClusterMember::getItemId).toList();
+        Map<Long, Item> itemById = itemsByIds(itemIds);
         int baseScore = 0;
         if (importanceScore != null) {
-            baseScore = importanceScore.baseScore(memberSignals(ms));
+            baseScore = importanceScore.baseScore(memberSignals(ms, itemById));
             if (baseScore != c.getImportanceScore()
                     || c.getImportanceVersion() != ImportanceScoreService.VERSION) {
                 c.setImportanceScore(baseScore);
@@ -214,10 +215,10 @@ public class ClusterBankService {
                 + c.getLastSeenAt() + "|" + ms.size() + "|"
                 + itemIds.stream().map(String::valueOf).collect(Collectors.joining(","))
                 + "|"
-                + ms.stream().map(m -> m.getItemId() + ":" + instrumentsCsvOf(items.findById(m.getItemId()).orElse(null)))
+                + ms.stream().map(m -> m.getItemId() + ":" + instrumentsCsvOf(itemById.get(m.getItemId())))
                         .collect(Collectors.joining(";"))
                 + "|"
-                + ms.stream().map(m -> m.getItemId() + ":" + eventTypeOf(items.findById(m.getItemId()).orElse(null)))
+                + ms.stream().map(m -> m.getItemId() + ":" + eventTypeOf(itemById.get(m.getItemId())))
                         .collect(Collectors.joining(";"))
                 + "|" + baseScore;
         String hash = sha256(canonical);
@@ -233,12 +234,12 @@ public class ClusterBankService {
         payload.put("createdAt", iso(c.getCreatedAt()));
         payload.put("firstSeenAt", iso(c.getFirstSeenAt()));
         payload.put("lastSeenAt", iso(c.getLastSeenAt()));
-        payload.put("sources", sortedSourceNames(ms));
-        payload.put("categories", sortedCategories(ms));
-        payload.put("instruments", sortedInstruments(ms));
-        payload.put("eventTypes", sortedEventTypes(ms));
+        payload.put("sources", sortedSourceNames(ms, itemById));
+        payload.put("categories", sortedCategories(ms, itemById));
+        payload.put("instruments", sortedInstruments(ms, itemById));
+        payload.put("eventTypes", sortedEventTypes(ms, itemById));
         payload.put("importanceScore", baseScore);
-        payload.put("members", memberMaps(ms, tagsByUrl));
+        payload.put("members", memberMaps(ms, tagsByUrl, itemById));
         String json = objectMapper.writeValueAsString(payload);
         ClusterBankVersion row = new ClusterBankVersion();
         row.setClusterId(c.getId());
@@ -256,10 +257,27 @@ public class ClusterBankService {
         return 1;
     }
 
-    private List<ImportanceScoreService.MemberSignal> memberSignals(List<StoryClusterMember> ms) {
+    /**
+     * Batch-load items by id into a map so the cluster bank performs one
+     * {@code items.findAllById} query per cluster instead of one findById per
+     * member (N+1).
+     */
+    private Map<Long, Item> itemsByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Item> byId = new HashMap<>();
+        for (Item it : items.findAllById(ids)) {
+            byId.put(it.getId(), it);
+        }
+        return byId;
+    }
+
+    private List<ImportanceScoreService.MemberSignal> memberSignals(List<StoryClusterMember> ms,
+                                                                    Map<Long, Item> itemById) {
         List<ImportanceScoreService.MemberSignal> out = new ArrayList<>();
         for (StoryClusterMember m : ms) {
-            Item it = items.findById(m.getItemId()).orElse(null);
+            Item it = itemById.get(m.getItemId());
             String sourceName = it == null || it.getSource() == null ? null : it.getSource().getName();
             String wire = it == null ? null : StoryClusterService.wireCredit(it.getSummary());
             out.add(new ImportanceScoreService.MemberSignal(
@@ -313,10 +331,10 @@ public class ClusterBankService {
         return item.getExtractedInstruments();
     }
 
-    private List<String> sortedSourceNames(List<StoryClusterMember> ms) {
+    private List<String> sortedSourceNames(List<StoryClusterMember> ms, Map<Long, Item> itemById) {
         TreeSet<String> names = new TreeSet<>();
         for (StoryClusterMember m : ms) {
-            Item it = items.findById(m.getItemId()).orElse(null);
+            Item it = itemById.get(m.getItemId());
             if (it != null && it.getSource() != null && it.getSource().getName() != null) {
                 names.add(it.getSource().getName());
             }
@@ -324,10 +342,10 @@ public class ClusterBankService {
         return new ArrayList<>(names);
     }
 
-    private List<String> sortedCategories(List<StoryClusterMember> ms) {
+    private List<String> sortedCategories(List<StoryClusterMember> ms, Map<Long, Item> itemById) {
         TreeSet<String> cats = new TreeSet<>();
         for (StoryClusterMember m : ms) {
-            Item it = items.findById(m.getItemId()).orElse(null);
+            Item it = itemById.get(m.getItemId());
             String sourceName = it == null || it.getSource() == null ? null : it.getSource().getName();
             if (sourceName != null) {
                 String category = categories.categoryForSourceName(sourceName);
@@ -339,19 +357,19 @@ public class ClusterBankService {
         return new ArrayList<>(cats);
     }
 
-    private List<String> sortedInstruments(List<StoryClusterMember> ms) {
+    private List<String> sortedInstruments(List<StoryClusterMember> ms, Map<Long, Item> itemById) {
         TreeSet<String> out = new TreeSet<>();
         for (StoryClusterMember m : ms) {
-            Item it = items.findById(m.getItemId()).orElse(null);
+            Item it = itemById.get(m.getItemId());
             out.addAll(instrumentsListOf(it));
         }
         return new ArrayList<>(out);
     }
 
-    private List<String> sortedEventTypes(List<StoryClusterMember> ms) {
+    private List<String> sortedEventTypes(List<StoryClusterMember> ms, Map<Long, Item> itemById) {
         TreeSet<String> out = new TreeSet<>();
         for (StoryClusterMember m : ms) {
-            Item it = items.findById(m.getItemId()).orElse(null);
+            Item it = itemById.get(m.getItemId());
             String et = eventTypeOf(it);
             if (et != null && !et.isEmpty()) {
                 out.add(et);
@@ -361,10 +379,11 @@ public class ClusterBankService {
     }
 
     private List<Map<String, Object>> memberMaps(List<StoryClusterMember> ms,
-                                                 Map<String, List<String>> tagsByUrl) {
+                                                 Map<String, List<String>> tagsByUrl,
+                                                 Map<Long, Item> itemById) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (StoryClusterMember m : ms) {
-            Item it = items.findById(m.getItemId()).orElse(null);
+            Item it = itemById.get(m.getItemId());
             FeedSource source = it == null ? null : it.getSource();
             String sourceName = source == null ? null : source.getName();
             Map<String, Object> mm = new LinkedHashMap<>();
