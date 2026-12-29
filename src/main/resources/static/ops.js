@@ -25,6 +25,7 @@
       clusters: { lastUpdated: null, hasData: false },
       importance: { lastUpdated: null, hasData: false },
       published: { lastUpdated: null, hasData: false },
+      jobs: { lastUpdated: null, hasData: false },
       admin: { lastUpdated: null, hasData: false },
     },
     expandedCluster: null,
@@ -84,6 +85,14 @@
     filterFrom: el('filter-from'),
     filterTo: el('filter-to'),
     filterSize: el('filter-size'),
+    jobsForm: el('jobs-form'),
+    jobsBody: el('jobs-body'),
+    jobsSummary: el('jobs-summary'),
+    jobsError: el('jobs-error'),
+    jobsState: el('jobs-state'),
+    jobsQ: el('jobs-q'),
+    jobsReset: el('jobs-reset'),
+    jobsPageMeta: el('jobs-page-meta'),
     poisonBody: el('poison-body'),
     poisonTopic: el('poison-topic'),
     poisonLimit: el('poison-limit'),
@@ -754,6 +763,69 @@
     }
   }
 
+  function buildJobsQuery() {
+    const params = new URLSearchParams();
+    params.set('category', 'Jobs');
+    params.set('sort', 'recent');
+    params.set('size', '100');
+    const q = ui.jobsQ.value.trim();
+    if (q) params.set('q', q);
+    return params;
+  }
+
+  async function loadJobs(auto = false) {
+    if (!auto) setPanelState('jobs', 'loading', 'Loading…');
+    try {
+      const data = await fetchJson('/api/v1/items?' + buildJobsQuery().toString());
+      const items = Array.isArray(data.items) ? data.items : [];
+      const sourceNames = new Map((state.lastSources || []).map(s => [Number(s.id), s.name]));
+      const wrap = ui.jobsBody.closest('.table-wrap');
+      preserveScroll(wrap, () => {
+        ui.jobsBody.innerHTML = items.length ? items.map(item => {
+          const safeUrl = safeHttpUrl(item.link);
+          const link = item.link
+            ? (safeUrl
+                ? `<a class="link mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">open</a>`
+                : `<span class="mono">${esc(item.link)} (not a link)</span>`)
+            : '<span class="muted">—</span>';
+          const source = sourceNames.get(Number(item.sourceId)) || ('Source ' + item.sourceId);
+          const time = item.publishedAt || item.fetchedAt;
+          return `<tr>
+            <td><div>${esc(item.title || '—')}</div><div class="detail">${esc((item.summary || '').slice(0, 140))}${(item.summary || '').length > 140 ? '…' : ''}</div></td>
+            <td class="mono">${esc(source)}</td>
+            <td>${fmtTime(time)}</td>
+            <td>${link}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="4" class="empty">No job postings match the current search.</td></tr>';
+      });
+      const q = ui.jobsQ.value.trim();
+      ui.jobsSummary.textContent = `${data.total} job postings total — showing ${items.length}` + (q ? ` — matching “${q}”` : '') + ' — newest first';
+      ui.jobsPageMeta.textContent = data.hasMore ? 'More postings exist; refine the search to narrow the list.' : 'Showing the latest postings.';
+      clearError(ui.jobsError);
+      const now = new Date();
+      state.panel.jobs.lastUpdated = now;
+      state.panel.jobs.hasData = true;
+      if (items.length === 0) {
+        setPanelState('jobs', 'empty', 'Empty — no job postings');
+      } else {
+        setPanelState('jobs', 'ready', `Last updated ${fmtClock(now)}`);
+      }
+    } catch (err) {
+      if (err && err.offline) {
+        setPanelState('jobs', 'offline', 'Offline — no network');
+        showError(ui.jobsError, err);
+      }
+      if (state.panel.jobs.hasData) {
+        setPanelState('jobs', 'stale', `Last updated ${fmtClock(state.panel.jobs.lastUpdated)} — refresh failed`);
+        showError(ui.jobsError, err);
+      } else {
+        ui.jobsBody.innerHTML = '<tr><td colspan="4" class="empty">Query failed.</td></tr>';
+        setPanelState('jobs', 'error', 'Error');
+        showError(ui.jobsError, err);
+      }
+    }
+  }
+
   async function loadClusters(auto = false) {
     if (!auto) setPanelState('clusters', 'loading', 'Loading…');
     try {
@@ -1120,12 +1192,13 @@
       state.refreshTimer = setInterval(() => {
          const ae = document.activeElement;
          const adminFocused = !!ae && (ui.adminError.contains(ae) || ui.poisonBody.contains(ae) || ui.poisonTopic === ae || ui.poisonLimit === ae || ui.adminKey === ae || ui.replayBatch === ae || ui.cleanupPublished === ae || ui.poisonRefresh === ae);
-         const tableFocused = !!ae && (ui.sourcesBody.contains(ae) || ui.itemsBody.contains(ae) || ui.poisonBody.contains(ae));
+         const tableFocused = !!ae && (ui.sourcesBody.contains(ae) || ui.itemsBody.contains(ae) || ui.jobsBody.contains(ae) || ui.poisonBody.contains(ae));
          if (adminFocused || tableFocused || state.adminBusy) return;
         loadHealth(true).catch(() => {});
         loadClusters(true).catch(() => {});
         loadImportance(true).catch(() => {});
         loadPublished(true).catch(() => {});
+        loadJobs(true).catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
       }, 15000);
     }
@@ -1161,6 +1234,7 @@
     loadClusters(false).catch(() => {});
     loadImportance(false).catch(() => {});
     loadPublished(false).catch(() => {});
+    loadJobs(false).catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
     if (state.adminKey) loadPoison(false).catch(() => {});
   });
@@ -1229,6 +1303,16 @@
   ui.replayBatch.addEventListener('click', () => replayBatch());
   ui.cleanupPublished.addEventListener('click', () => cleanupPublished());
 
+  ui.jobsForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    loadJobs(false).catch(() => {});
+  });
+
+  ui.jobsReset.addEventListener('click', () => {
+    ui.jobsQ.value = '';
+    loadJobs(false).catch(() => {});
+  });
+
   if (ui.sourcesBody) {
     ui.sourcesBody.addEventListener('click', (e) => {
       const tr = e.target && typeof e.target.closest === 'function' ? e.target.closest('tr[data-source-id]') : null;
@@ -1261,6 +1345,7 @@
     renderChips();
     updateOverallStatus();
     loadItems(null, null).catch(() => {});
+    loadJobs().catch(() => {});
     loadClusters().catch(() => {});
     loadImportance().catch(() => {});
     loadPublished().catch(() => {});

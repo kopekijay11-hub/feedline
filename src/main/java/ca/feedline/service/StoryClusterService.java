@@ -52,6 +52,8 @@ public class StoryClusterService {
     private final FeedProperties feedProperties;
     private final Clock clock;
     private final ImportanceScoreService importanceScore;
+    private final SourceCategoryService sourceCategoryService;
+    private final FeedSourceRepository feedSources;
 
     public StoryClusterService() {
         this(null, null, null, new FeedProperties(), Clock.systemUTC());
@@ -66,7 +68,8 @@ public class StoryClusterService {
     }
 
     public StoryClusterService(FeedProperties feedProperties, Clock clock) {
-        this(null, null, null, feedProperties == null ? new FeedProperties() : feedProperties, clock == null ? Clock.systemUTC() : clock);
+        this(null, null, null, feedProperties == null ? new FeedProperties() : feedProperties,
+                clock == null ? Clock.systemUTC() : clock);
     }
 
     public StoryClusterService(ItemRepository items, StoryClusterRepository clusters,
@@ -74,16 +77,25 @@ public class StoryClusterService {
         this(items, clusters, members, feedProperties, clock, null);
     }
 
-    @Autowired
     public StoryClusterService(ItemRepository items, StoryClusterRepository clusters,
                               StoryClusterMemberRepository members, FeedProperties feedProperties, Clock clock,
                               ImportanceScoreService importanceScore) {
+        this(items, clusters, members, feedProperties, clock, importanceScore, SourceCategoryService.loaded(), null);
+    }
+
+    @Autowired
+    public StoryClusterService(ItemRepository items, StoryClusterRepository clusters,
+                              StoryClusterMemberRepository members, FeedProperties feedProperties, Clock clock,
+                              ImportanceScoreService importanceScore, SourceCategoryService sourceCategoryService,
+                              FeedSourceRepository feedSources) {
         this.items = items;
         this.clusters = clusters;
         this.members = members;
         this.feedProperties = feedProperties == null ? new FeedProperties() : feedProperties;
         this.clock = clock == null ? Clock.systemUTC() : clock;
         this.importanceScore = importanceScore;
+        this.sourceCategoryService = sourceCategoryService == null ? SourceCategoryService.loaded() : sourceCategoryService;
+        this.feedSources = feedSources;
     }
 
     // ---------- text helpers (public static) ----------
@@ -204,6 +216,37 @@ public class StoryClusterService {
             itemById.putIfAbsent(it.getId(), it);
         }
 
+        // Resolve source names without initializing lazy source proxies (this
+        // pass runs outside a transaction; source proxies must not be touched).
+        Set<Long> itemSourceIds = new HashSet<>();
+        for (Item it : itemById.values()) {
+            if (it.getSource() != null) {
+                itemSourceIds.add(it.getSource().getId());
+            }
+        }
+        Map<Long, String> sourceNameById = new HashMap<>();
+        if (feedSources != null && !itemSourceIds.isEmpty()) {
+            for (Object[] row : feedSources.findSourceNamesByIdIn(new ArrayList<>(itemSourceIds))) {
+                sourceNameById.put((Long) row[0], sourceCategoryService.categoryForSourceName((String) row[1]));
+            }
+        }
+
+        // Job-category items are excluded from news clustering. Clusters that
+        // contain a job item are existing job clusters: leave them untouched and
+        // do not use them as join targets in this pass.
+        Set<Long> jobMemberItemIds = new HashSet<>();
+        for (Long memberItemId : memberItemIds) {
+            if (isJobItem(itemById.get(memberItemId), sourceNameById)) {
+                jobMemberItemIds.add(memberItemId);
+            }
+        }
+        Set<Long> jobClusterIds = new HashSet<>();
+        for (Map.Entry<Long, List<StoryClusterMember>> entry : membersByCluster.entrySet()) {
+            if (entry.getValue().stream().anyMatch(m -> jobMemberItemIds.contains(m.getItemId()))) {
+                jobClusterIds.add(entry.getKey());
+            }
+        }
+
         // in-memory states
         class State {
             Long id; // null => new
@@ -227,16 +270,23 @@ public class StoryClusterService {
             if (c.getLastSeenAt() == null || c.getLastSeenAt().isBefore(matchFloor)) {
                 continue;
             }
+            if (jobClusterIds.contains(c.getId())) {
+                continue;
+            }
             states.add(new State(c.getId(), c));
         }
 
-        // unclustered items sorted; only in-window items enter the pass
+        // unclustered items sorted; only in-window items enter the pass.
+        // Job-category items are never clustering subjects.
         List<Item> unclustered = new ArrayList<>();
         for (Item it : windowItems) {
             if (clusteredItemIds.contains(it.getId())) {
                 continue;
             }
             if (it.getFetchedAt() == null || it.getFetchedAt().isBefore(cutoff)) {
+                continue;
+            }
+            if (isJobItem(it, sourceNameById)) {
                 continue;
             }
             unclustered.add(it);
@@ -385,6 +435,14 @@ public class StoryClusterService {
         return feedProperties.getCluster().isEnabled();
     }
 
+    private boolean isJobItem(Item item, Map<Long, String> sourceNameById) {
+        if (item == null || item.getSource() == null) {
+            return false;
+        }
+        String name = sourceNameById.get(item.getSource().getId());
+        return name != null && name.equals("Jobs");
+    }
+
     private boolean matches(Item a, Item b, int windowHours, double titleThreshold, double wireThreshold) {
         if (a.getSource() == null || b.getSource() == null) {
             return false;
@@ -524,14 +582,25 @@ public class StoryClusterService {
             List<StoryClusterMember> ms = members.findByClusterId(c.getId());
             List<String> sourceNames = new ArrayList<>();
             Set<String> seen = new HashSet<>();
+            boolean jobCluster = false;
             for (StoryClusterMember m : ms) {
                 Item it = items.findById(m.getItemId()).orElse(null);
+                if (it != null && it.getSource() != null
+                        && "Jobs".equals(sourceCategoryService.categoryForSourceName(it.getSource().getName()))) {
+                    // Existing job clusters stay in the database but are not
+                    // surfaced as news stories.
+                    jobCluster = true;
+                    break;
+                }
                 if (it != null && it.getSource() != null) {
                     String name = it.getSource().getName();
                     if (name != null && seen.add(name)) {
                         sourceNames.add(name);
                     }
                 }
+            }
+            if (jobCluster) {
+                continue;
             }
             sourceNames.sort(String::compareTo);
             Item repItem = items.findById(c.getRepresentativeItemId()).orElse(null);

@@ -1,6 +1,7 @@
 package ca.feedline.service;
 
 import ca.feedline.config.FeedProperties;
+import ca.feedline.domain.FeedSource;
 import ca.feedline.domain.Item;
 import ca.feedline.dto.ItemDto;
 import ca.feedline.repository.StoryClusterMemberRepository;
@@ -29,6 +30,19 @@ public class ItemQueryService {
     private final FeedProperties.Items itemsConfig;
     private StoryClusterMemberRepository clusterMemberRepository;
     private SearchExpansionService searchExpansionService;
+    private SourceCategoryService sourceCategoryService;
+
+    @Autowired
+    public void setSourceCategoryService(SourceCategoryService sourceCategoryService) {
+        this.sourceCategoryService = sourceCategoryService;
+    }
+
+    private SourceCategoryService categories() {
+        if (sourceCategoryService == null) {
+            sourceCategoryService = SourceCategoryService.loaded();
+        }
+        return sourceCategoryService;
+    }
 
     ItemQueryService(EntityManager entityManager) {
         this(entityManager, new FeedProperties().getItems(), null);
@@ -130,6 +144,18 @@ public class ItemQueryService {
         return listInternal(source, sources, q, from, to, fetchedFrom, fetchedTo, cursor, requestedSize, sort);
     }
 
+    /**
+     * Additive category filter. When {@code category} is non-blank it is applied
+     * as a source-category filter (source ids resolved from categories.json).
+     * It cannot be combined with {@code source}/{@code sources}; existing callers
+     * that omit {@code category} keep the previous behaviour exactly.
+     */
+    public ItemsPage list(Long source, java.util.List<Long> sources, String q, Instant from, Instant to,
+                          Instant fetchedFrom, Instant fetchedTo, String cursor, int requestedSize, String sort,
+                          String category) {
+        return listInternal(source, sources, q, from, to, fetchedFrom, fetchedTo, cursor, requestedSize, sort, category);
+    }
+
     public ItemsPage list(Long source, String sources, String q, String sort, Instant from, Instant to, Instant fetchedFrom,
                           Instant fetchedTo, String cursor, int requestedSize) {
         java.util.List<Long> parsed = null;
@@ -155,6 +181,12 @@ public class ItemQueryService {
 
     private ItemsPage listInternal(Long source, java.util.List<Long> sources, String q, Instant from, Instant to,
                                    Instant fetchedFrom, Instant fetchedTo, String cursor, int requestedSize, String sort) {
+        return listInternal(source, sources, q, from, to, fetchedFrom, fetchedTo, cursor, requestedSize, sort, null);
+    }
+
+    private ItemsPage listInternal(Long source, java.util.List<Long> sources, String q, Instant from, Instant to,
+                                   Instant fetchedFrom, Instant fetchedTo, String cursor, int requestedSize, String sort,
+                                   String category) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new IllegalArgumentException("from must not be after to");
         }
@@ -176,6 +208,21 @@ public class ItemQueryService {
                     effective.add(s);
                 }
             }
+        }
+        java.util.List<Long> categorySources = null;
+        if (category != null && !category.isBlank()) {
+            if (hasSource || hasSources) {
+                throw new IllegalArgumentException("category cannot be combined with source or sources");
+            }
+            categorySources = entityManager.createQuery("SELECT s FROM FeedSource s", FeedSource.class)
+                    .getResultList().stream()
+                    .filter(s -> category.equals(categories().categoryForSourceName(s.getName())))
+                    .map(FeedSource::getId)
+                    .toList();
+            if (categorySources.isEmpty()) {
+                return new ItemsPage(List.of(), null, 0, false);
+            }
+            effective.addAll(categorySources);
         }
         if (effective.size() > 50) {
             throw new IllegalArgumentException("too many source ids (max 50)");

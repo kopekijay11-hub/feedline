@@ -160,6 +160,47 @@
               </div>
             </section>
 
+      <section class="panel panel-wide" aria-labelledby="jobs-title" data-panel="jobs">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Jobs</p>
+                  <h2 id="jobs-title">Job openings</h2>
+                  <p class="panel-help">Latest job postings from public job-board feeds, newest first. Search by title, company, or keyword. Times are shown in America/Toronto.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="jobs-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="jobs-summary" class="muted">GET /api/v1/items?category=Jobs&amp;sort=recent</span>
+                </div>
+              </div>
+              <form id="jobs-form" class="filters">
+                <label class="field field-wide">
+                  <span>Search jobs (keyword)</span>
+                  <input id="jobs-q" name="q" placeholder="title, company, or keyword">
+                </label>
+                <div class="filter-actions">
+                  <button class="btn" type="submit">Search jobs</button>
+                  <button id="jobs-reset" class="btn btn-secondary" type="button">Reset</button>
+                </div>
+              </form>
+              <div id="jobs-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Source</th>
+                      <th>Posted</th>
+                      <th>Link</th>
+                    </tr>
+                  </thead>
+                  <tbody id="jobs-body">
+                    <tr><td colspan="4" class="empty">Loading job postings…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="jobs-page-meta" class="muted">No page loaded.</div>
+            </section>
+
       <section class="panel panel-wide" aria-labelledby="officials-title" data-panel="officials">
         <div class="panel-head">
           <div>

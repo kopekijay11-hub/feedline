@@ -166,6 +166,25 @@ class OpsDashboardSeamTest {
     }
 
     @Test
+    void jobsPanelIsBetweenExplorerAndOfficials() throws Exception {
+        String html = mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int jobsPanel = html.indexOf("data-panel=\"jobs\"");
+        int explorerPanel = html.indexOf("data-panel=\"items\"");
+        int officialsPanel = html.indexOf("data-panel=\"officials\"");
+        assertThat(jobsPanel).isGreaterThan(explorerPanel);
+        assertThat(officialsPanel).isGreaterThan(jobsPanel);
+
+        String js = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(js).contains("async function loadJobs");
+        assertThat(js).contains("params.set('category', 'Jobs')");
+        assertThat(js).contains("params.set('sort', 'recent')");
+    }
+
+    @Test
     void subscribePopoverAssetsPresent() throws Exception {
         String html = mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())

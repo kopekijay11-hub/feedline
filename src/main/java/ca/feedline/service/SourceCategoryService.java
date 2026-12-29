@@ -24,6 +24,28 @@ public class SourceCategoryService {
     }
 
     /**
+     * Creates a service with the category map loaded from the classpath resource.
+     * Used by non-Spring callers (for example the clustering service when built
+     * directly in tests) so they do not depend on {@code @PostConstruct}.
+     */
+    public static SourceCategoryService loaded() {
+        SourceCategoryService service = new SourceCategoryService();
+        service.reload();
+        return service;
+    }
+
+    /**
+     * (Re)loads the source-to-category map from {@code static/categories.json}.
+     */
+    public void reload() {
+        try (InputStream is = getClass().getClassLoader().getResourceAsStream(RESOURCE)) {
+            load(is);
+        } catch (IOException e) {
+            log.warn("Failed to close {}: {}", RESOURCE, e.toString());
+        }
+    }
+
+    /**
      * Returns the category for a source name, or {@code null} when the source
      * is not mapped in {@code static/categories.json}.
      */

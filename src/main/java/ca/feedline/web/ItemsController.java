@@ -43,7 +43,9 @@ public class ItemsController {
                     + "Page size capped at feed.items.max-page-size (default 100, configured default feed.items.default-page-size 20). "
                     + "Response carries items, nextCursor, total, hasMore. "
                     + "Filters: source (source id), q (full-text over title+summary tsvector), "
-                    + "published date range from/to. Null policy: items with null published_at are "
+                    + "published date range from/to, and the additive category filter "
+                    + "(source category from static/categories.json; cannot be combined with source/sources). "
+                    + "Null policy: items with null published_at are "
                     + "EXCLUDED from date-range results (from/to); they appear in the default listing "
                     + "in ingestion (fetched_at) order.")
     @ApiResponse(responseCode = "200", description = "page of items")
@@ -64,7 +66,9 @@ public class ItemsController {
             @Parameter(description = "Opaque keyset cursor from a previous page") @RequestParam(name = "cursor", required = false) String cursor,
             @Parameter(description = "Page size (max feed.items.max-page-size, default feed.items.default-page-size)")
             @RequestParam(name = "size", required = false) Integer size,
-            @Parameter(description = "Sort order: recent (default) or top") @RequestParam(name = "sort", required = false) String sort) {
+            @Parameter(description = "Sort order: recent (default) or top") @RequestParam(name = "sort", required = false) String sort,
+            @Parameter(description = "Additive source-category filter (for example Jobs); cannot be combined with source/sources")
+            @RequestParam(name = "category", required = false) String category) {
         int pageSize = (size == null) ? itemsConfig.getDefaultPageSize() : size;
         if (pageSize <= 0) {
             pageSize = itemsConfig.getDefaultPageSize();
@@ -97,7 +101,7 @@ public class ItemsController {
             }
         }
         try {
-            ItemsPage page = queryService.list(source, parsedSources, q, from, to, fetchedFrom, fetchedTo, cursor, pageSize, sort);
+            ItemsPage page = queryService.list(source, parsedSources, q, from, to, fetchedFrom, fetchedTo, cursor, pageSize, sort, category);
             return ResponseEntity.ok(page);
         } catch (IllegalArgumentException ex) {
             ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);

@@ -607,4 +607,118 @@ class StoryClusterSeamTest {
         assertThat(res.size()).isEqualTo(2);
         assertThat(res.get(0).get("id").asLong()).isGreaterThan(res.get(1).get("id").asLong());
     }
+
+    @Test
+    void jobItemsDoNotClusterWithMatchingNews() throws Exception {
+        FeedSource jobA = src("We Work Remotely");
+        FeedSource jobB = src("Canada Job Bank");
+        FeedSource news = src("Alpha Outlet");
+        Instant t = base;
+        Item job1 = it(jobA, "job-1", "remote senior developer position opens now", "hiring", t);
+        Item job2 = it(jobB, "job-2", "remote senior developer position opens now", "hiring", t.plusSeconds(1));
+        it(news, "news-1", "remote senior developer position opens now", "hiring", t.plusSeconds(2));
+
+        pass();
+
+        assertThat(clusters.findAll()).isEmpty();
+        assertThat(members.findAll()).isEmpty();
+
+        JsonNode jobs = getJson("/api/v1/items?category=Jobs&size=100");
+        assertThat(jobs.get("total").asLong()).isEqualTo(2);
+        assertThat(findItem(jobs, job1.getId()).get("clusterId").isNull()).isTrue();
+        assertThat(findItem(jobs, job2.getId()).get("clusterId").isNull()).isTrue();
+    }
+
+    @Test
+    void jobItemsNeverJoinExistingNewsCluster() throws Exception {
+        FeedSource a = src("Alpha Outlet");
+        FeedSource b = src("Beta Outlet");
+        FeedSource job = src("We Work Remotely");
+        Instant t = base;
+        it(a, "n1", "shared hiring news headline here", "summary", t);
+        it(b, "n2", "shared hiring news headline here", "summary", t.plusSeconds(1));
+        pass();
+        assertThat(clusters.findAll()).hasSize(1);
+        Long clusterId = clusters.findAll().get(0).getId();
+
+        Item job1 = it(job, "job-1", "shared hiring news headline here", "summary", t.plusSeconds(10));
+        pass();
+
+        assertThat(clusters.findAll()).hasSize(1);
+        assertThat(members.findByClusterId(clusterId)).hasSize(2);
+        assertThat(members.findAll().stream().map(StoryClusterMember::getItemId))
+                .doesNotContain(job1.getId());
+        JsonNode all = getJson("/api/v1/items?size=100");
+        assertThat(findItem(all, job1.getId()).get("clusterId").isNull()).isTrue();
+    }
+
+    @Test
+    void existingJobClusterIsUntouchedAndHiddenFromNewsSections() throws Exception {
+        FeedSource jobA = src("We Work Remotely");
+        FeedSource jobB = src("Canada Job Bank");
+        FeedSource news = src("Alpha Outlet");
+        Instant t = base;
+        Item j1 = it(jobA, "job-1", "legacy job posting headline here", "summary", t);
+        Item j2 = it(jobB, "job-2", "legacy job posting headline here", "summary", t.plusSeconds(1));
+        StoryCluster cluster = new StoryCluster();
+        cluster.setRepresentativeItemId(j1.getId());
+        cluster.setCreatedAt(t);
+        cluster.setFirstSeenAt(t);
+        cluster.setLastSeenAt(t.plusSeconds(1));
+        clusters.save(cluster);
+        members.save(member(cluster.getId(), j1.getId(), t));
+        members.save(member(cluster.getId(), j2.getId(), t.plusSeconds(1)));
+
+        it(news, "news-1", "legacy job posting headline here", "summary", t.plusSeconds(2));
+        Instant lastSeenBefore = clusters.findById(cluster.getId()).orElseThrow().getLastSeenAt();
+
+        pass();
+
+        assertThat(clusters.findById(cluster.getId())).isPresent();
+        assertThat(members.findByClusterId(cluster.getId())).hasSize(2);
+        assertThat(clusters.findById(cluster.getId()).orElseThrow().getLastSeenAt())
+                .isEqualTo(lastSeenBefore);
+        JsonNode res = getJson("/api/v1/clusters?sinceHours=48&sort=recent");
+        assertThat(res.size()).isZero();
+
+        Item job3 = it(src("Himalaya"), "job-3", "brand new job posting headline here", "summary", t.plusSeconds(3));
+        pass();
+
+        assertThat(clusters.findAll()).hasSize(1);
+        assertThat(members.findByClusterId(cluster.getId())).hasSize(2);
+        assertThat(members.findAll().stream().map(StoryClusterMember::getItemId))
+                .doesNotContain(job3.getId());
+    }
+
+    @Test
+    void jobsApiReturnsPostingsAndKeywordFilter() throws Exception {
+        FeedSource jobA = src("We Work Remotely");
+        FeedSource jobB = src("Canada Job Bank");
+        FeedSource news = src("Alpha Outlet");
+        Instant t = Instant.now();
+        Item j1 = it(jobA, "job-1", "Senior Java developer at Acme", "Build microservices and cloud platforms", t);
+        Item j2 = it(jobB, "job-2", "Registered nurse in Toronto", "Patient care and staffing", t.plusSeconds(1));
+        it(news, "news-1", "Senior Java developer at Acme", "Build microservices and cloud platforms", t.plusSeconds(2));
+
+        JsonNode all = getJson("/api/v1/items?category=Jobs&size=100");
+        assertThat(all.get("total").asLong()).isEqualTo(2);
+        assertThat(all.get("items")).hasSize(2);
+        assertThat(all.get("items").toString()).doesNotContain("news-1");
+
+        JsonNode filtered = getJson("/api/v1/items?category=Jobs&q=microservices&size=100");
+        assertThat(filtered.get("total").asLong()).isEqualTo(1);
+        assertThat(findItem(filtered, j1.getId()).get("title").asText()).contains("Java");
+        assertThat(filtered.get("items")).hasSize(1);
+
+        JsonNode none = getJson("/api/v1/items?category=Jobs&q=doesnotexist&size=100");
+        assertThat(none.get("total").asLong()).isZero();
+
+        JsonNode unfiltered = getJson("/api/v1/items?size=100");
+        assertThat(unfiltered.get("total").asLong()).isEqualTo(3);
+
+        mockMvc.perform(get("/api/v1/items")
+                        .param("category", "Jobs")
+                        .param("source", String.valueOf(jobA.getId())))
+                .andExpect(status().isBadRequest());
+    }
 }

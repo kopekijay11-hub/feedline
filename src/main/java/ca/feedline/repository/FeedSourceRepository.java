@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,9 @@ public interface FeedSourceRepository extends JpaRepository<FeedSource, Long> {
     Optional<FeedSource> findByUrl(String url);
 
     Optional<FeedSource> findByName(String name);
+
+    @Query("SELECT s.id, s.name FROM FeedSource s WHERE s.id IN :ids")
+    List<Object[]> findSourceNamesByIdIn(@Param("ids") Collection<Long> ids);
 
     /**
      * Inserts a new feed source if the URL does not already exist.
