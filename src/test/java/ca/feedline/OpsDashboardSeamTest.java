@@ -185,6 +185,39 @@ class OpsDashboardSeamTest {
     }
 
     @Test
+    void sportsPanelIsBetweenJobsAndOfficials() throws Exception {
+        String html = mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int jobsPanel = html.indexOf("data-panel=\"jobs\"");
+        int sportsPanel = html.indexOf("data-panel=\"sports\"");
+        int officialsPanel = html.indexOf("data-panel=\"officials\"");
+        assertThat(sportsPanel).isGreaterThan(jobsPanel);
+        assertThat(officialsPanel).isGreaterThan(sportsPanel);
+        assertThat(html).contains("id=\"sports-chips\"");
+        assertThat(html).contains("id=\"sports-q\"");
+        assertThat(html).contains("id=\"sports-form\"");
+        assertThat(html).contains("Latest sports");
+        assertThat(html).contains("/feed/sports.xml");
+        assertThat(html).contains("data-feed=\"/feed/sports.xml\"");
+
+        String js = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(js).contains("async function loadSports");
+        assertThat(js).contains("function buildSportsQuery()");
+        assertThat(js).contains("renderSportsChips()");
+        assertThat(js).contains("const SPORTS_LEAGUES = ['All', 'NHL', 'NBA', 'NFL', 'MLB', 'Golf', 'Soccer']");
+        assertThat(js).contains("state.selectedSportsLeague");
+        assertThat(js).contains("params.set('sources', ids.join(','))");
+        assertThat(js).contains("function allSportsSourceIds()");
+        assertThat(js).contains("if (q) {");
+        assertThat(js).contains("params.set('q', q);");
+        assertThat(js).contains("loadSports(true).catch");
+        assertThat(js).contains("loadSports(false).catch");
+    }
+
+    @Test
     void subscribePopoverAssetsPresent() throws Exception {
         String html = mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())

@@ -18,6 +18,7 @@
   <link rel="alternate" type="application/rss+xml" title="Official Releases" href="/feed/official-releases.xml">
   <link rel="alternate" type="application/rss+xml" title="Company News" href="/feed/company-news.xml">
   <link rel="alternate" type="application/rss+xml" title="Jobs" href="/feed/jobs.xml">
+  <link rel="alternate" type="application/rss+xml" title="Sports" href="/feed/sports.xml">
 </head>
 <body>
   <div class="app">
@@ -205,6 +206,50 @@
               <div id="jobs-page-meta" class="muted">No page loaded.</div>
             </section>
 
+      <section class="panel panel-wide" aria-labelledby="sports-title" data-panel="sports">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Sports</p>
+                  <h2 id="sports-title">Latest sports</h2>
+                  <p class="panel-help">Latest league sports headlines from public RSS feeds, newest first. Filter by league or search by keyword. Times are shown in America/Toronto.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="sports-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="sports-summary" class="muted">GET /api/v1/items?sources=…&amp;sort=recent</span>
+                </div>
+              </div>
+              <form id="sports-form" class="filters">
+                <span class="field">Leagues</span>
+                <div id="sports-chips" class="chips" role="group" aria-label="Sports leagues"></div>
+                <label class="field field-wide">
+                  <span>Search sports (keyword)</span>
+                  <input id="sports-q" name="q" placeholder="team, player, league, or keyword">
+                </label>
+                <div class="filter-actions">
+                  <button class="btn" type="submit">Search sports</button>
+                  <button id="sports-reset" class="btn btn-secondary" type="button">Reset</button>
+                </div>
+              </form>
+              <div id="sports-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>League</th>
+                      <th>Source</th>
+                      <th>Published</th>
+                      <th>Link</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sports-body">
+                    <tr><td colspan="5" class="empty">Loading sports headlines…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="sports-page-meta" class="muted">No page loaded.</div>
+            </section>
+
       <section class="panel panel-wide" aria-labelledby="officials-title" data-panel="officials">
         <div class="panel-head">
           <div>
@@ -306,6 +351,7 @@
   <button type="button" class="feed-row" data-feed="/feed/official-releases.xml" data-name="Official Releases">Official Releases</button>
   <button type="button" class="feed-row" data-feed="/feed/company-news.xml" data-name="Company News">Company News</button>
   <button type="button" class="feed-row" data-feed="/feed/jobs.xml" data-name="Jobs">Jobs</button>
+  <button type="button" class="feed-row" data-feed="/feed/sports.xml" data-name="Sports">Sports</button>
   <button type="button" class="feed-row" data-feed="/feed/index.opml" data-name="Import all (OPML)">Import all (OPML)</button>
 </div>
 <div id="subscribe-popover" class="subscribe-popover hidden" role="dialog" aria-label="Subscribe options"></div>

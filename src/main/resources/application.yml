@@ -386,6 +386,30 @@ feed:
     - name: Himalaya
       url: https://himalayas.app/jobs/rss
       enabled: true
+    - name: ESPN NHL
+      url: https://www.espn.com/espn/rss/nhl/news
+      enabled: true
+      tags: [NHL]
+    - name: ESPN NBA
+      url: https://www.espn.com/espn/rss/nba/news
+      enabled: true
+      tags: [NBA]
+    - name: ESPN NFL
+      url: https://www.espn.com/espn/rss/nfl/news
+      enabled: true
+      tags: [NFL]
+    - name: ESPN MLB
+      url: https://www.espn.com/espn/rss/mlb/news
+      enabled: true
+      tags: [MLB]
+    - name: ESPN Golf
+      url: https://www.espn.com/espn/rss/golf/news
+      enabled: true
+      tags: [GOLF]
+    - name: BBC Sport
+      url: https://feeds.bbci.co.uk/sport/rss.xml
+      enabled: true
+      tags: [SOCCER]
 
 logging:
   level:

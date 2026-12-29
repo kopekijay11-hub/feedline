@@ -182,4 +182,31 @@ class CategoryFeedSeamTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(opml).contains("/feed/jobs.xml");
     }
+
+    @Test
+    void sportsCategoryFeedRendersAdmittedSportSources() throws Exception {
+        FeedSource nhl = sources.save(new FeedSource("ESPN NHL", "https://www.espn.com/espn/rss/nhl/news"));
+        FeedSource soccer = sources.save(new FeedSource("BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml"));
+        Instant base = Instant.parse("2026-12-28T12:00:00Z");
+        items.save(new Item(nhl, "nhl-1", "https://www.espn.com/nhl/story/1", "NHL headline 1", "summary 1", base, base));
+        items.save(new Item(soccer, "soccer-1", "https://www.bbc.co.uk/sport/1", "Soccer headline 1", "summary 1", base.plusSeconds(10), base.plusSeconds(10)));
+
+        MvcResult result = mockMvc.perform(get("/feed/sports.xml"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=60"))
+                .andReturn();
+        String body = result.getResponse().getContentAsString();
+        assertThat(result.getResponse().getContentType()).contains("application/rss+xml");
+        assertThat(body).contains("<title>Feedline \u2014 Sports</title>");
+        assertThat(body).contains("NHL headline 1");
+        assertThat(body).contains("Soccer headline 1");
+
+        SyndFeed feed = new SyndFeedInput().build(new StringReader(body));
+        assertThat(feed.getEntries()).hasSize(2);
+
+        String opml = mockMvc.perform(get("/feed/index.opml"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(opml).contains("/feed/sports.xml");
+    }
 }

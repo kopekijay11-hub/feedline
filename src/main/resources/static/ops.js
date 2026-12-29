@@ -1,7 +1,16 @@
 (() => {
   'use strict';
 
-  const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Jobs', 'Other'];
+  const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Jobs', 'Sports', 'Other'];
+  const SPORTS_LEAGUES = ['All', 'NHL', 'NBA', 'NFL', 'MLB', 'Golf', 'Soccer'];
+  const SPORTS_LEAGUE_OF_SOURCE = {
+    'ESPN NHL': 'NHL',
+    'ESPN NBA': 'NBA',
+    'ESPN NFL': 'NFL',
+    'ESPN MLB': 'MLB',
+    'ESPN Golf': 'Golf',
+    'BBC Sport': 'Soccer',
+  };
 
   const state = {
     adminKey: '',
@@ -17,6 +26,7 @@
     lastScorecards: [],
     categories: {},
     selectedSourceIds: new Set(),
+    selectedSportsLeague: 'All',
     offline: false,
     panel: {
       health: { lastUpdated: null, hasData: false },
@@ -26,6 +36,7 @@
       importance: { lastUpdated: null, hasData: false },
       published: { lastUpdated: null, hasData: false },
       jobs: { lastUpdated: null, hasData: false },
+      sports: { lastUpdated: null, hasData: false },
       admin: { lastUpdated: null, hasData: false },
     },
     expandedCluster: null,
@@ -120,6 +131,15 @@
     jobsQ: el('jobs-q'),
     jobsReset: el('jobs-reset'),
     jobsPageMeta: el('jobs-page-meta'),
+    sportsForm: el('sports-form'),
+    sportsBody: el('sports-body'),
+    sportsSummary: el('sports-summary'),
+    sportsError: el('sports-error'),
+    sportsState: el('sports-state'),
+    sportsChips: el('sports-chips'),
+    sportsQ: el('sports-q'),
+    sportsReset: el('sports-reset'),
+    sportsPageMeta: el('sports-page-meta'),
     poisonBody: el('poison-body'),
     poisonTopic: el('poison-topic'),
     poisonLimit: el('poison-limit'),
@@ -851,6 +871,119 @@
         showError(ui.jobsError, err);
       }
     }
+  function leagueOfSource(sourceName) {
+    return SPORTS_LEAGUE_OF_SOURCE[sourceName] || null;
+  }
+
+  function sportsSourceIdsForLeague(league) {
+    const ids = [];
+    for (const s of state.lastSources || []) {
+      if (s && s.name && leagueOfSource(s.name) === league) {
+        ids.push(Number(s.id));
+      }
+    }
+    return ids;
+  }
+
+  function allSportsSourceIds() {
+    const ids = [];
+    for (const s of state.lastSources || []) {
+      if (s && s.name && leagueOfSource(s.name)) {
+        ids.push(Number(s.id));
+      }
+    }
+    return ids;
+  }
+
+  function buildSportsQuery() {
+    const params = new URLSearchParams();
+    params.set('sort', 'recent');
+    params.set('size', '100');
+    const league = state.selectedSportsLeague;
+    const ids = (league && league !== 'All') ? sportsSourceIdsForLeague(league) : allSportsSourceIds();
+    if (ids.length) {
+      params.set('sources', ids.join(','));
+    }
+    const q = ui.sportsQ.value.trim();
+    if (q) {
+      params.set('q', q);
+    }
+    return params;
+  }
+
+  function renderSportsChips() {
+    if (!ui.sportsChips) return;
+    ui.sportsChips.innerHTML = '';
+    for (const league of SPORTS_LEAGUES) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip' + (state.selectedSportsLeague === league ? ' active' : '');
+      chip.textContent = league;
+      chip.dataset.league = league;
+      chip.addEventListener('click', () => {
+        state.selectedSportsLeague = league;
+        renderSportsChips();
+        loadSports(false).catch(() => {});
+      });
+      ui.sportsChips.appendChild(chip);
+    }
+  }
+
+  async function loadSports(auto = false) {
+    if (!auto) setPanelState('sports', 'loading', 'Loading…');
+    try {
+      const data = await fetchJson('/api/v1/items?' + buildSportsQuery().toString());
+      const items = Array.isArray(data.items) ? data.items : [];
+      const leagueOf = new Map((state.lastSources || []).map(s => [Number(s.id), leagueOfSource(s.name)]));
+      const wrap = ui.sportsBody.closest('.table-wrap');
+      preserveScroll(wrap, () => {
+        ui.sportsBody.innerHTML = items.length ? items.map(item => {
+          const safeUrl = safeHttpUrl(item.link);
+          const link = item.link
+            ? (safeUrl
+                ? `<a class="link mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">open</a>`
+                : `<span class="mono">${esc(item.link)} (not a link)</span>`)
+            : '<span class="muted">—</span>';
+          const source = (state.lastSources || []).find(s => Number(s.id) === Number(item.sourceId));
+          const sourceName = source ? esc(source.name) : ('Source ' + item.sourceId);
+          const league = leagueOf.get(Number(item.sourceId)) || '—';
+          const time = item.publishedAt || item.fetchedAt;
+          return `<tr>
+            <td><div>${esc(item.title || '—')}</div><div class="detail">${esc((item.summary || '').slice(0, 140))}${(item.summary || '').length > 140 ? '…' : ''}</div></td>
+            <td class="mono">${esc(league)}</td>
+            <td class="mono">${sourceName}</td>
+            <td>${fmtTime(time)}</td>
+            <td>${link}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="5" class="empty">No sports headlines match the current filters.</td></tr>';
+      });
+      const q = ui.sportsQ.value.trim();
+      const league = state.selectedSportsLeague;
+      ui.sportsSummary.textContent = `${data.total} sports headlines total — showing ${items.length}` + (q ? ` — matching “${q}”` : '') + (league && league !== 'All' ? ` — league “${league}”` : '') + ' — newest first';
+      ui.sportsPageMeta.textContent = data.hasMore ? 'More headlines exist; refine the search or league to narrow the list.' : 'Showing the latest headlines.';
+      clearError(ui.sportsError);
+      const now = new Date();
+      state.panel.sports.lastUpdated = now;
+      state.panel.sports.hasData = true;
+      if (items.length === 0) {
+        setPanelState('sports', 'empty', 'Empty — no sports headlines');
+      } else {
+        setPanelState('sports', 'ready', `Last updated ${fmtClock(now)}`);
+      }
+    } catch (err) {
+      if (err && err.offline) {
+        setPanelState('sports', 'offline', 'Offline — no network');
+        showError(ui.sportsError, err);
+      }
+      if (state.panel.sports.hasData) {
+        setPanelState('sports', 'stale', `Last updated ${fmtClock(state.panel.sports.lastUpdated)} — refresh failed`);
+        showError(ui.sportsError, err);
+      } else {
+        ui.sportsBody.innerHTML = '<tr><td colspan="5" class="empty">Query failed.</td></tr>';
+        setPanelState('sports', 'error', 'Error');
+        showError(ui.sportsError, err);
+      }
+    }
   }
 
   async function loadClusters(auto = false) {
@@ -1393,6 +1526,7 @@
         loadImportance(true).catch(() => {});
         loadPublished(true).catch(() => {});
         loadJobs(true).catch(() => {});
+        loadSports(true).catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
       }, 15000);
     }
@@ -1429,6 +1563,7 @@
     loadImportance(false).catch(() => {});
     loadPublished(false).catch(() => {});
     loadJobs(false).catch(() => {});
+    loadSports(false).catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
     if (state.adminKey) loadPoison(false).catch(() => {});
   });
@@ -1507,6 +1642,18 @@
     loadJobs(false).catch(() => {});
   });
 
+  ui.sportsForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    loadSports(false).catch(() => {});
+  });
+
+  ui.sportsReset.addEventListener('click', () => {
+    ui.sportsQ.value = '';
+    state.selectedSportsLeague = 'All';
+    renderSportsChips();
+    loadSports(false).catch(() => {});
+  });
+
   if (ui.sourcesBody) {
     ui.sourcesBody.addEventListener('click', (e) => {
       const tr = e.target && typeof e.target.closest === 'function' ? e.target.closest('tr[data-source-id]') : null;
@@ -1547,9 +1694,11 @@
     restoreFromUrl();
     renderSourcePicker();
     renderChips();
+    renderSportsChips();
     updateOverallStatus();
     loadItems(null, null).catch(() => {});
     loadJobs().catch(() => {});
+    loadSports().catch(() => {});
     loadClusters().catch(() => {});
     loadImportance().catch(() => {});
     loadPublished().catch(() => {});
