@@ -73,26 +73,51 @@ class DashboardUxSeamTest {
         int statusStrip = html.indexOf("id=\"status-strip\"");
         int reader = html.indexOf("id=\"view-reader\"");
         int clusters = html.indexOf("data-panel=\"clusters\"");
-        int items = html.indexOf("data-panel=\"items\"");
-        int jobs = html.indexOf("data-panel=\"jobs\"");
         int sports = html.indexOf("data-panel=\"sports\"");
-        int officials = html.indexOf("data-panel=\"officials\"");
+        int jobs = html.indexOf("data-panel=\"jobs\"");
         int importance = html.indexOf("data-panel=\"importance\"");
         int published = html.indexOf("data-panel=\"published\"");
+        int items = html.indexOf("data-panel=\"items\"");
+        int officials = html.indexOf("data-panel=\"officials\"");
         int subscribe = html.indexOf("data-panel=\"subscribe\"");
         int adminPanel = html.indexOf("data-panel=\"admin\"");
         int opsControls = html.indexOf("id=\"ops-controls\"");
         assertThat(topbar).isLessThan(statusStrip);
         assertThat(statusStrip).isLessThan(reader);
-        assertThat(clusters).isLessThan(items);
-        assertThat(items).isLessThan(jobs);
-        assertThat(jobs).isLessThan(sports);
-        assertThat(sports).isLessThan(officials);
-        assertThat(officials).isLessThan(importance);
+        // Top Stories first, Sports directly under it, Jobs directly under Sports,
+        // then existing middle sections, Explorer moved down directly above Official Releases.
+        assertThat(clusters).isLessThan(sports);
+        assertThat(sports).isLessThan(jobs);
+        assertThat(jobs).isLessThan(importance);
         assertThat(importance).isLessThan(published);
-        assertThat(published).isLessThan(subscribe);
+        assertThat(published).isLessThan(items);
+        assertThat(items).isLessThan(officials);
+        assertThat(officials).isLessThan(subscribe);
         assertThat(opsControls).isGreaterThan(subscribe);
         assertThat(opsControls).isGreaterThan(adminPanel);
+    }
+
+    @Test
+    void explorerSourcesBoxIsThemedNotWhiteBox() throws Exception {
+        String css = css();
+        assertThat(css).contains(".source-picker {");
+        int pickerIdx = css.indexOf(".source-picker {");
+        int pickerEnd = css.indexOf('}', pickerIdx);
+        String pickerBlock = css.substring(pickerIdx, pickerEnd);
+        assertThat(pickerBlock).contains("background: #0d1620");
+        assertThat(pickerBlock).contains("color: var(--text)");
+        assertThat(pickerBlock).contains("border: 1px solid var(--line-strong)");
+        assertThat(pickerBlock).doesNotContain("#fff");
+        assertThat(css).contains(".source-picker option:checked");
+        int chipIdx = css.indexOf(".chip {");
+        int chipEnd = css.indexOf('}', chipIdx);
+        String chipBlock = css.substring(chipIdx, chipEnd);
+        assertThat(chipBlock).contains("color: var(--text)");
+        int activeIdx = css.indexOf(".chip.active {");
+        int activeEnd = css.indexOf('}', activeIdx);
+        String activeBlock = css.substring(activeIdx, activeEnd);
+        assertThat(activeBlock).contains("background: var(--accent)");
+        assertThat(activeBlock).contains("color: #071018");
     }
 
     @Test

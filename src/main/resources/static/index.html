@@ -74,6 +74,154 @@
               </div>
             </section>
 
+      <section class="panel panel-wide" aria-labelledby="sports-title" data-panel="sports">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Sports</p>
+                  <h2 id="sports-title">Latest sports</h2>
+                  <p class="panel-help">Latest league sports headlines from public RSS feeds, newest first. Filter by league or search by keyword. Times are shown in America/Toronto.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="sports-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="sports-summary" class="muted">GET /api/v1/items?sources=…&amp;sort=recent</span>
+                </div>
+              </div>
+              <form id="sports-form" class="filters">
+                <span class="field">Leagues</span>
+                <div id="sports-chips" class="chips" role="group" aria-label="Sports leagues"></div>
+                <label class="field field-wide">
+                  <span>Search sports (keyword)</span>
+                  <input id="sports-q" name="q" placeholder="team, player, league, or keyword">
+                </label>
+                <div class="filter-actions">
+                  <button class="btn" type="submit">Search sports</button>
+                  <button id="sports-reset" class="btn btn-secondary" type="button">Reset</button>
+                </div>
+              </form>
+              <div id="sports-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>League</th>
+                      <th>Source</th>
+                      <th>Published</th>
+                      <th>Link</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sports-body">
+                    <tr><td colspan="5" class="empty">Loading sports headlines…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="sports-page-meta" class="muted">No page loaded.</div>
+            </section>
+
+      <section class="panel panel-wide" aria-labelledby="jobs-title" data-panel="jobs">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Jobs</p>
+                  <h2 id="jobs-title">Job openings</h2>
+                  <p class="panel-help">Latest job postings from public job-board feeds, newest first. Search by title, company, or keyword. Times are shown in America/Toronto.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="jobs-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="jobs-summary" class="muted">GET /api/v1/items?category=Jobs&amp;sort=recent</span>
+                </div>
+              </div>
+              <form id="jobs-form" class="filters">
+                <label class="field field-wide">
+                  <span>Search jobs (keyword)</span>
+                  <input id="jobs-q" name="q" placeholder="title, company, or keyword">
+                </label>
+                <div class="filter-actions">
+                  <button class="btn" type="submit">Search jobs</button>
+                  <button id="jobs-reset" class="btn btn-secondary" type="button">Reset</button>
+                </div>
+              </form>
+              <div id="jobs-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Source</th>
+                      <th>Posted</th>
+                      <th>Link</th>
+                    </tr>
+                  </thead>
+                  <tbody id="jobs-body">
+                    <tr><td colspan="4" class="empty">Loading job postings…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="jobs-page-meta" class="muted">No page loaded.</div>
+            </section>
+
+      <section class="panel panel-wide" aria-labelledby="importance-title" data-panel="importance">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Story Clustering</p>
+                  <h2 id="importance-title">Story clustering — importance score</h2>
+                  <p class="panel-help">Ranked by importance and freshness, not by how many articles were published. The top story turns over through the day. Click a row to expand its members.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="importance-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="importance-summary" class="muted">GET /api/v1/clusters?sinceHours=48&amp;sort=importance</span>
+                </div>
+              </div>
+              <div id="importance-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-sort="title" class="sortable">Story <span class="sort-arrow"></span></th>
+                      <th data-sort="importanceScore" class="sortable">Score <span class="sort-arrow"></span></th>
+                      <th data-sort="memberCount" class="sortable">Reports <span class="sort-arrow"></span></th>
+                      <th data-sort="sourceCount" class="sortable">Sources <span class="sort-arrow"></span></th>
+                      <th data-sort="lastSeenAt" class="sortable">Last seen <span class="sort-arrow"></span></th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="importance-body">
+                    <tr><td colspan="6" class="empty">Loading clusters&hellip;</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+      <section class="panel panel-wide" aria-labelledby="published-title" data-panel="published">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Story Clustering</p>
+                  <h2 id="published-title">Most published — ranked by articles</h2>
+                  <p class="panel-help">Ranked by how many articles were published. Volume lives here, not in Top stories. Click a row to expand its members.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="published-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="published-summary" class="muted">GET /api/v1/clusters?sinceHours=48&amp;sort=published</span>
+                </div>
+              </div>
+              <div id="published-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-sort="title" class="sortable">Story <span class="sort-arrow"></span></th>
+                      <th data-sort="memberCount" class="sortable">Reports <span class="sort-arrow"></span></th>
+                      <th data-sort="sourceCount" class="sortable">Sources <span class="sort-arrow"></span></th>
+                      <th data-sort="lastSeenAt" class="sortable">Last seen <span class="sort-arrow"></span></th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="published-body">
+                    <tr><td colspan="5" class="empty">Loading clusters&hellip;</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
       <section class="panel panel-wide" aria-labelledby="items-title" data-panel="items">
               <div class="panel-head">
                 <div>
@@ -144,91 +292,6 @@
               </div>
             </section>
 
-      <section class="panel panel-wide" aria-labelledby="jobs-title" data-panel="jobs">
-              <div class="panel-head">
-                <div>
-                  <p class="eyebrow">Jobs</p>
-                  <h2 id="jobs-title">Job openings</h2>
-                  <p class="panel-help">Latest job postings from public job-board feeds, newest first. Search by title, company, or keyword. Times are shown in America/Toronto.</p>
-                </div>
-                <div class="panel-meta">
-                  <span id="jobs-state" class="panel-state state-empty" role="status">Empty</span>
-                  <span id="jobs-summary" class="muted">GET /api/v1/items?category=Jobs&amp;sort=recent</span>
-                </div>
-              </div>
-              <form id="jobs-form" class="filters">
-                <label class="field field-wide">
-                  <span>Search jobs (keyword)</span>
-                  <input id="jobs-q" name="q" placeholder="title, company, or keyword">
-                </label>
-                <div class="filter-actions">
-                  <button class="btn" type="submit">Search jobs</button>
-                  <button id="jobs-reset" class="btn btn-secondary" type="button">Reset</button>
-                </div>
-              </form>
-              <div id="jobs-error" class="inline-error hidden" role="alert"></div>
-              <div class="table-wrap" tabindex="0">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Source</th>
-                      <th>Posted</th>
-                      <th>Link</th>
-                    </tr>
-                  </thead>
-                  <tbody id="jobs-body">
-                    <tr><td colspan="4" class="empty">Loading job postings…</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div id="jobs-page-meta" class="muted">No page loaded.</div>
-            </section>
-
-      <section class="panel panel-wide" aria-labelledby="sports-title" data-panel="sports">
-              <div class="panel-head">
-                <div>
-                  <p class="eyebrow">Sports</p>
-                  <h2 id="sports-title">Latest sports</h2>
-                  <p class="panel-help">Latest league sports headlines from public RSS feeds, newest first. Filter by league or search by keyword. Times are shown in America/Toronto.</p>
-                </div>
-                <div class="panel-meta">
-                  <span id="sports-state" class="panel-state state-empty" role="status">Empty</span>
-                  <span id="sports-summary" class="muted">GET /api/v1/items?sources=…&amp;sort=recent</span>
-                </div>
-              </div>
-              <form id="sports-form" class="filters">
-                <span class="field">Leagues</span>
-                <div id="sports-chips" class="chips" role="group" aria-label="Sports leagues"></div>
-                <label class="field field-wide">
-                  <span>Search sports (keyword)</span>
-                  <input id="sports-q" name="q" placeholder="team, player, league, or keyword">
-                </label>
-                <div class="filter-actions">
-                  <button class="btn" type="submit">Search sports</button>
-                  <button id="sports-reset" class="btn btn-secondary" type="button">Reset</button>
-                </div>
-              </form>
-              <div id="sports-error" class="inline-error hidden" role="alert"></div>
-              <div class="table-wrap" tabindex="0">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>League</th>
-                      <th>Source</th>
-                      <th>Published</th>
-                      <th>Link</th>
-                    </tr>
-                  </thead>
-                  <tbody id="sports-body">
-                    <tr><td colspan="5" class="empty">Loading sports headlines…</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div id="sports-page-meta" class="muted">No page loaded.</div>
-            </section>
-
       <section class="panel panel-wide" aria-labelledby="officials-title" data-panel="officials">
         <div class="panel-head">
           <div>
@@ -246,69 +309,6 @@
           <p class="empty">Loading official releases&hellip;</p>
         </div>
       </section>
-
-      <section class="panel panel-wide" aria-labelledby="importance-title" data-panel="importance">
-              <div class="panel-head">
-                <div>
-                  <p class="eyebrow">Story Clustering</p>
-                  <h2 id="importance-title">Story clustering — importance score</h2>
-                  <p class="panel-help">Ranked by importance and freshness, not by how many articles were published. The top story turns over through the day. Click a row to expand its members.</p>
-                </div>
-                <div class="panel-meta">
-                  <span id="importance-state" class="panel-state state-empty" role="status">Empty</span>
-                  <span id="importance-summary" class="muted">GET /api/v1/clusters?sinceHours=48&amp;sort=importance</span>
-                </div>
-              </div>
-              <div id="importance-error" class="inline-error hidden" role="alert"></div>
-              <div class="table-wrap" tabindex="0">
-                <table>
-                  <thead>
-                    <tr>
-                      <th data-sort="title" class="sortable">Story <span class="sort-arrow"></span></th>
-                      <th data-sort="importanceScore" class="sortable">Score <span class="sort-arrow"></span></th>
-                      <th data-sort="memberCount" class="sortable">Reports <span class="sort-arrow"></span></th>
-                      <th data-sort="sourceCount" class="sortable">Sources <span class="sort-arrow"></span></th>
-                      <th data-sort="lastSeenAt" class="sortable">Last seen <span class="sort-arrow"></span></th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody id="importance-body">
-                    <tr><td colspan="6" class="empty">Loading clusters&hellip;</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-      <section class="panel panel-wide" aria-labelledby="published-title" data-panel="published">
-              <div class="panel-head">
-                <div>
-                  <p class="eyebrow">Story Clustering</p>
-                  <h2 id="published-title">Most published — ranked by articles</h2>
-                  <p class="panel-help">Ranked by how many articles were published. Volume lives here, not in Top stories. Click a row to expand its members.</p>
-                </div>
-                <div class="panel-meta">
-                  <span id="published-state" class="panel-state state-empty" role="status">Empty</span>
-                  <span id="published-summary" class="muted">GET /api/v1/clusters?sinceHours=48&amp;sort=published</span>
-                </div>
-              </div>
-              <div id="published-error" class="inline-error hidden" role="alert"></div>
-              <div class="table-wrap" tabindex="0">
-                <table>
-                  <thead>
-                    <tr>
-                      <th data-sort="title" class="sortable">Story <span class="sort-arrow"></span></th>
-                      <th data-sort="memberCount" class="sortable">Reports <span class="sort-arrow"></span></th>
-                      <th data-sort="sourceCount" class="sortable">Sources <span class="sort-arrow"></span></th>
-                      <th data-sort="lastSeenAt" class="sortable">Last seen <span class="sort-arrow"></span></th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody id="published-body">
-                    <tr><td colspan="5" class="empty">Loading clusters&hellip;</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
 
       <section class="panel panel-wide" aria-labelledby="subscribe-title" data-panel="subscribe">
               <div class="panel-head">

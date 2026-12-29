@@ -138,17 +138,23 @@ class OpsDashboardSeamTest {
         assertThat(html).contains("Top stories — same story, many sources");
 
         int topStoriesPanel = html.indexOf("data-panel=\"clusters\"");
-        int explorerPanel = html.indexOf("data-panel=\"items\"");
-        int officialsPanel = html.indexOf("data-panel=\"officials\"");
+        int sportsPanel = html.indexOf("data-panel=\"sports\"");
+        int jobsPanel = html.indexOf("data-panel=\"jobs\"");
         int importancePanel = html.indexOf("data-panel=\"importance\"");
         int publishedPanel = html.indexOf("data-panel=\"published\"");
+        int explorerPanel = html.indexOf("data-panel=\"items\"");
+        int officialsPanel = html.indexOf("data-panel=\"officials\"");
         int subscribePanel = html.indexOf("data-panel=\"subscribe\"");
         assertThat(topStoriesPanel).isGreaterThanOrEqualTo(0);
-        assertThat(explorerPanel).isGreaterThan(topStoriesPanel);
-        assertThat(officialsPanel).isGreaterThan(explorerPanel);
-        assertThat(importancePanel).isGreaterThan(officialsPanel);
+        // Top Stories first, Sports directly under it, Jobs directly under Sports,
+        // then existing middle sections, Explorer moved down directly above Official Releases.
+        assertThat(sportsPanel).isGreaterThan(topStoriesPanel);
+        assertThat(jobsPanel).isGreaterThan(sportsPanel);
+        assertThat(importancePanel).isGreaterThan(jobsPanel);
         assertThat(publishedPanel).isGreaterThan(importancePanel);
-        assertThat(subscribePanel).isGreaterThan(publishedPanel);
+        assertThat(explorerPanel).isGreaterThan(publishedPanel);
+        assertThat(officialsPanel).isGreaterThan(explorerPanel);
+        assertThat(subscribePanel).isGreaterThan(officialsPanel);
 
         String js = mockMvc.perform(get("/ops.js"))
                 .andExpect(status().isOk())
@@ -166,15 +172,15 @@ class OpsDashboardSeamTest {
     }
 
     @Test
-    void jobsPanelIsBetweenExplorerAndOfficials() throws Exception {
+    void jobsPanelIsBeforeExplorerBeforeOfficials() throws Exception {
         String html = mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         int jobsPanel = html.indexOf("data-panel=\"jobs\"");
         int explorerPanel = html.indexOf("data-panel=\"items\"");
         int officialsPanel = html.indexOf("data-panel=\"officials\"");
-        assertThat(jobsPanel).isGreaterThan(explorerPanel);
-        assertThat(officialsPanel).isGreaterThan(jobsPanel);
+        assertThat(jobsPanel).isLessThan(explorerPanel);
+        assertThat(explorerPanel).isLessThan(officialsPanel);
 
         String js = mockMvc.perform(get("/ops.js"))
                 .andExpect(status().isOk())
@@ -185,15 +191,17 @@ class OpsDashboardSeamTest {
     }
 
     @Test
-    void sportsPanelIsBetweenJobsAndOfficials() throws Exception {
+    void sportsPanelIsBetweenTopStoriesAndJobs() throws Exception {
         String html = mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        int jobsPanel = html.indexOf("data-panel=\"jobs\"");
+        int topStoriesPanel = html.indexOf("data-panel=\"clusters\"");
         int sportsPanel = html.indexOf("data-panel=\"sports\"");
+        int jobsPanel = html.indexOf("data-panel=\"jobs\"");
         int officialsPanel = html.indexOf("data-panel=\"officials\"");
-        assertThat(sportsPanel).isGreaterThan(jobsPanel);
-        assertThat(officialsPanel).isGreaterThan(sportsPanel);
+        assertThat(sportsPanel).isGreaterThan(topStoriesPanel);
+        assertThat(jobsPanel).isGreaterThan(sportsPanel);
+        assertThat(officialsPanel).isGreaterThan(jobsPanel);
         assertThat(html).contains("id=\"sports-chips\"");
         assertThat(html).contains("id=\"sports-q\"");
         assertThat(html).contains("id=\"sports-form\"");
