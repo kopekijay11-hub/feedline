@@ -22,35 +22,23 @@
 </head>
 <body>
   <div class="app">
-    <header class="topbar">
+    <header class="topbar" id="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">F</div>
         <div>
-          <h1>Feedline Ops</h1>
+          <h1>Feedline</h1>
           <p class="subtitle">Operations dashboard &middot; works offline &middot; no external dependencies</p>
         </div>
       </div>
+      <div class="topbar-search">
+        <input id="global-search" type="text" placeholder="Search news, jobs, sports…" aria-label="Search news, jobs, sports">
+        <button id="global-search-clear" class="btn btn-ghost" type="button">Clear</button>
+      </div>
+      <span id="topbar-health" class="health-dot" data-state="checking" role="status" aria-label="Service health"></span>
       <nav class="view-switch" role="tablist" aria-label="View">
         <button id="view-reader-btn" class="switch active" role="tab" aria-selected="true" data-view="reader">Reader</button>
         <button id="view-ops-btn" class="switch" role="tab" aria-selected="false" data-view="ops">Ops</button>
       </nav>
-      <div class="topbar-controls">
-        <label class="field compact">
-          <span>Admin server key (in memory only)</span>
-          <input id="admin-key" type="password" autocomplete="off" spellcheck="false" placeholder="X-Admin-Token">
-        </label>
-        <button id="save-key" class="btn btn-secondary" type="button">Use Key</button>
-        <button id="clear-key" class="btn btn-ghost" type="button">Clear</button>
-        <label class="toggle">
-          <input id="auto-refresh" type="checkbox" checked>
-          <span>Auto-refresh</span>
-        </label>
-        <button id="refresh-all" class="btn" type="button">Refresh now</button>
-        <button id="pause-btn" class="btn btn-secondary" type="button">Pause auto-refresh</button>
-        <button id="mute-btn" class="btn btn-ghost" type="button" aria-pressed="false">Mute alerts</button>
-        <button id="density-btn" class="btn btn-ghost" type="button" aria-pressed="false">Density: comfortable</button>
-        <button id="streams-btn" class="btn btn-ghost" type="button" aria-pressed="true">Status stream: on</button>
-      </div>
     </header>
 
     <section id="overall-status" class="status-banner" role="status" aria-live="polite" data-state="loading">
@@ -476,7 +464,46 @@
               </div>
             </section>
      </main>
-   </div>
+    </div>
+
+    <div id="search-results" class="view hidden" data-view="search">
+      <main class="grid">
+        <section class="panel panel-wide" aria-labelledby="search-title" data-panel="search">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Search</p>
+              <h2 id="search-title">Search results</h2>
+              <p class="panel-help">Matches across news, jobs, and sports, newest first. Clear the search to return to the dashboard.</p>
+            </div>
+            <div class="panel-meta">
+              <span id="search-count" class="muted">No query yet.</span>
+            </div>
+          </div>
+          <div id="search-results-body" class="search-results"></div>
+          <div id="search-error" class="inline-error hidden" role="alert"></div>
+          <div class="filter-actions">
+            <button id="search-clear" class="btn btn-ghost" type="button">Clear search</button>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div id="ops-controls" class="ops-controls">
+      <label class="field compact">
+        <span>Admin server key (in memory only)</span>
+        <input id="admin-key" type="password" autocomplete="off" spellcheck="false" placeholder="X-Admin-Token">
+      </label>
+      <button id="save-key" class="btn btn-secondary" type="button">Use Key</button>
+      <button id="clear-key" class="btn btn-ghost" type="button">Clear</button>
+      <label class="toggle">
+        <input id="auto-refresh" type="checkbox" checked>
+        <span>Auto-refresh</span>
+      </label>
+      <button id="refresh-all" class="btn" type="button">Refresh now</button>
+      <button id="pause-btn" class="btn btn-secondary" type="button">Pause auto-refresh</button>
+      <button id="mute-btn" class="btn btn-ghost" type="button" aria-pressed="false">Mute alerts</button>
+      <button id="density-btn" class="btn btn-ghost" type="button" aria-pressed="false">Density: comfortable</button>
+      <button id="streams-btn" class="btn btn-ghost" type="button" aria-pressed="true">Status stream: on</button>
+    </div>
   </div>
   <script src="/ops.js" defer></script>
   <script src="/view.js" defer></script>

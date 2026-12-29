@@ -48,6 +48,9 @@
     muted: false,
     density: 'comfortable',
     streamsOn: true,
+    globalSearchQuery: null,
+    globalSearchTimer: null,
+    searchRestoreView: 'reader',
   };
 
   function readLocal(key, fallback) {
@@ -79,6 +82,14 @@
     muteBtn: el('mute-btn'),
     densityBtn: el('density-btn'),
     streamsBtn: el('streams-btn'),
+    globalSearch: el('global-search'),
+    globalSearchClear: el('global-search-clear'),
+    topbarHealth: el('topbar-health'),
+    searchResults: el('search-results'),
+    searchClear: el('search-clear'),
+    searchCount: el('search-count'),
+    searchBody: el('search-results-body'),
+    searchError: el('search-error'),
     overallStatus: el('overall-status'),
     overallStatusText: el('overall-status-text'),
     overallStatusDetail: el('overall-status-detail'),
@@ -599,6 +610,207 @@
           lastCompletedPollCycle: aggregate ? (aggregate.lastCompletedPollCycle || null) : null
         } }));
       } catch (_) {}
+  }
+
+  function topBarHealthState() {
+    let cls = 'loading';
+    if (state.offline) {
+      cls = 'degraded';
+    } else if (state.actuatorOk === false) {
+      cls = 'down';
+    } else if (state.lastSources) {
+      const total = (state.lastSources || []).length;
+      if (total > 0) {
+        const needing = (state.lastSources || []).filter(s => s.state !== 'UP' && s.state !== 'DISABLED').length;
+        const heartbeatStale = !!(state.lastSourcesAggregate && state.lastSourcesAggregate.heartbeatStale);
+        if (needing === 0 && !heartbeatStale) cls = 'up';
+        else if (needing > 0) cls = 'down';
+        else cls = 'degraded';
+      } else {
+        cls = 'degraded';
+      }
+    }
+    if (cls === 'loading') return 'checking';
+    if (cls === 'up') return 'up';
+    if (cls === 'down') return 'down';
+    return 'degraded';
+  }
+
+  function renderTopBarHealth() {
+    if (!ui.topbarHealth) return;
+    const cls = topBarHealthState();
+    ui.topbarHealth.setAttribute('data-state', cls);
+    const labels = {
+      checking: 'Service health unknown (checking)',
+      up: 'Service health up',
+      degraded: 'Service health degraded',
+      down: 'Service health down'
+    };
+    ui.topbarHealth.setAttribute('aria-label', labels[cls] || labels.checking);
+  }
+
+  function captureRestoreView() {
+    const reader = el('view-reader');
+    const ops = el('view-ops');
+    if (reader && !reader.classList.contains('hidden')) return 'reader';
+    if (ops && !ops.classList.contains('hidden')) return 'ops';
+    return state.searchRestoreView || 'reader';
+  }
+
+  function setSearchViewVisible(show) {
+    const reader = el('view-reader');
+    const ops = el('view-ops');
+    const results = el('search-results');
+    if (!results) return;
+    if (show) {
+      if (reader) reader.classList.add('hidden');
+      if (ops) ops.classList.add('hidden');
+      results.classList.remove('hidden');
+      return;
+    }
+    if (reader && !reader.classList.contains('hidden')) {
+      if (ops) ops.classList.add('hidden');
+    } else if (ops && !ops.classList.contains('hidden')) {
+      if (reader) reader.classList.add('hidden');
+    } else if (state.searchRestoreView === 'ops') {
+      if (ops) ops.classList.remove('hidden');
+      if (reader) reader.classList.add('hidden');
+    } else {
+      if (reader) reader.classList.remove('hidden');
+      if (ops) ops.classList.add('hidden');
+    }
+    results.classList.add('hidden');
+  }
+
+  function globalSearchCategoryOf(item) {
+    const src = (state.lastSources || []).find(s => Number(s.id) === Number(item && item.sourceId));
+    if (!src) return 'News';
+    const cat = state.categories ? state.categories[src.name] : undefined;
+    if (cat === 'Jobs') return 'Jobs';
+    if (cat === 'Sports') return 'Sports';
+    return 'News';
+  }
+
+  function sourceNameForItem(item) {
+    const src = (state.lastSources || []).find(s => Number(s.id) === Number(item && item.sourceId));
+    if (src && src.name) return src.name;
+    return 'Source ' + (item && item.sourceId);
+  }
+
+  function renderSearchResults(items, total, query) {
+    if (!ui.searchBody) return;
+    if (ui.searchCount) {
+      ui.searchCount.textContent = total + (total === 1 ? ' result' : ' results') + (query ? ` for “${query}”` : '');
+    }
+    if (ui.searchError) {
+      ui.searchError.textContent = '';
+      ui.searchError.classList.add('hidden');
+    }
+    if (!Array.isArray(items) || items.length === 0) {
+      ui.searchBody.innerHTML = '<div class="empty">No matching items.</div>';
+      return;
+    }
+    ui.searchBody.innerHTML = items.map(item => {
+      const cat = globalSearchCategoryOf(item);
+      const source = sourceNameForItem(item);
+      const time = item.publishedAt || item.fetchedAt;
+      const safeUrl = safeHttpUrl(item.link);
+      let linkHtml;
+      if (safeUrl) {
+        linkHtml = `<a class="link mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">open</a>`;
+      } else if (item.link) {
+        linkHtml = `<span class="mono">${esc(item.link)} (not a link)</span>`;
+      } else {
+        linkHtml = '<span class="muted">—</span>';
+      }
+      return `<div class="search-result">
+        <span class="search-cat search-cat-${cat}">${esc(cat)}</span>
+        <div class="search-result-main">
+          <div class="search-result-title">${esc(item.title || '—')}</div>
+          <div class="search-result-meta">${esc(source)} · ${fmtTime(time)}</div>
+        </div>
+        <div>${linkHtml}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function showSearchError(err) {
+    if (!ui.searchError) return;
+    ui.searchError.textContent = (err && (err.message || err.detail || err.title)) || 'Search failed.';
+    ui.searchError.classList.remove('hidden');
+  }
+
+  async function runGlobalSearch(query) {
+    state.globalSearchQuery = query;
+    if (state.globalSearchTimer) {
+      clearTimeout(state.globalSearchTimer);
+      state.globalSearchTimer = null;
+    }
+    state.searchRestoreView = captureRestoreView();
+    setSearchViewVisible(true);
+    const params = new URLSearchParams();
+    params.set('q', query);
+    params.set('size', '100');
+    try {
+      if (!state.lastSources) {
+        await loadSources().catch(() => {});
+      }
+      const data = await fetchJson('/api/v1/items?' + params.toString());
+      const items = Array.isArray(data.items) ? data.items : [];
+      const total = (data && data.total != null) ? data.total : items.length;
+      renderSearchResults(items, total, query);
+    } catch (err) {
+      showSearchError(err);
+    }
+  }
+
+  function clearGlobalSearch() {
+    if (state.globalSearchTimer) {
+      clearTimeout(state.globalSearchTimer);
+      state.globalSearchTimer = null;
+    }
+    if (ui.globalSearch) ui.globalSearch.value = '';
+    if (ui.searchCount) ui.searchCount.textContent = 'No query yet.';
+    if (ui.searchBody) ui.searchBody.innerHTML = '';
+    if (ui.searchError) {
+      ui.searchError.textContent = '';
+      ui.searchError.classList.add('hidden');
+    }
+    state.globalSearchQuery = null;
+    setSearchViewVisible(false);
+  }
+
+  function initGlobalSearch() {
+    if (ui.globalSearch) {
+      ui.globalSearch.addEventListener('input', function () {
+        const q = ui.globalSearch.value.trim();
+        if (!q) {
+          clearGlobalSearch();
+          return;
+        }
+        if (state.globalSearchTimer) clearTimeout(state.globalSearchTimer);
+        state.globalSearchTimer = setTimeout(function () {
+          runGlobalSearch(q).catch(() => {});
+        }, 250);
+      });
+      ui.globalSearch.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        if (state.globalSearchTimer) {
+          clearTimeout(state.globalSearchTimer);
+          state.globalSearchTimer = null;
+        }
+        const q = ui.globalSearch.value.trim();
+        if (q) runGlobalSearch(q).catch(() => {});
+      });
+    }
+    if (ui.globalSearchClear) ui.globalSearchClear.addEventListener('click', clearGlobalSearch);
+    if (ui.searchClear) ui.searchClear.addEventListener('click', clearGlobalSearch);
+    ['view-reader-btn', 'view-ops-btn'].forEach(function (id) {
+      const btn = el(id);
+      if (btn) btn.addEventListener('click', function () {
+        if (state.globalSearchQuery) clearGlobalSearch();
+      });
+    });
   }
 
   function categoryOf(name) {
@@ -1690,6 +1902,9 @@
   ui.streamsBtn.addEventListener('click', toggleStreams);
   document.body.addEventListener('click', onSortableHeaderClick);
   document.body.addEventListener('keydown', onKeydown);
+  renderTopBarHealth();
+  window.addEventListener('fl-health', renderTopBarHealth);
+  initGlobalSearch();
   (async () => {
     await loadCategories();
     await loadHealth();
