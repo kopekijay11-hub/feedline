@@ -233,6 +233,15 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-width: 2px;
 #view-ops-btn.has-alerts { border-color: var(--accent); color: var(--accent); }
 #ops-alert-count { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 11px; font-weight: 700; }
 
+body.density-compact th, body.density-compact td { padding: 6px 10px; font-size: 12px; }
+body.density-compact .table-wrap { max-height: 520px; }
+#status-strip.alerts-muted .ss-tile[data-state="warn"],
+#status-strip.alerts-muted .ss-tile[data-state="bad"] { border-color: var(--line); }
+#status-strip.alerts-muted .ss-tile[data-state="warn"] .ss-value,
+#status-strip.alerts-muted .ss-tile[data-state="bad"] .ss-value { color: var(--muted); }
+body.alerts-muted #ops-alert-count { display: none !important; }
+body.alerts-muted #view-ops-btn { border-color: var(--line); color: var(--text); }
+
 .officials-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .official-card {
   position: relative; display: flex; flex-direction: column; gap: 6px;

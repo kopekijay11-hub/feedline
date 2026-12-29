@@ -34,7 +34,28 @@
     clusterMembersCache: new Map(),
     clusterSort: { clusters: null, importance: null, published: null },
     lastClusters: { clusters: [], importance: [], published: [] },
+    muted: false,
+    density: 'comfortable',
+    streamsOn: true,
   };
+
+  function readLocal(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw == null) return fallback;
+      return JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeLocal(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  state.muted = readLocal('fl_muted', false);
+  state.density = readLocal('fl_density', 'comfortable');
+  state.streamsOn = readLocal('fl_streams', true) !== false;
 
   const el = (id) => document.getElementById(id);
   const ui = {
@@ -43,6 +64,10 @@
     clearKey: el('clear-key'),
     autoRefresh: el('auto-refresh'),
     refreshAll: el('refresh-all'),
+    pauseBtn: el('pause-btn'),
+    muteBtn: el('mute-btn'),
+    densityBtn: el('density-btn'),
+    streamsBtn: el('streams-btn'),
     overallStatus: el('overall-status'),
     overallStatusText: el('overall-status-text'),
     overallStatusDetail: el('overall-status-detail'),
@@ -1038,6 +1063,121 @@
     }
   }
 
+  function applyDensity() {
+    document.body.classList.toggle('density-compact', state.density === 'compact');
+    var btn = ui.densityBtn;
+    if (btn) {
+      btn.textContent = state.density === 'compact' ? 'Density: compact' : 'Density: comfortable';
+      btn.setAttribute('aria-pressed', state.density === 'compact');
+    }
+  }
+
+  function toggleDensity() {
+    state.density = state.density === 'compact' ? 'comfortable' : 'compact';
+    writeLocal('fl_density', state.density);
+    applyDensity();
+  }
+
+  function applyMute() {
+    document.body.classList.toggle('alerts-muted', state.muted);
+    var btn = ui.muteBtn;
+    if (btn) {
+      btn.setAttribute('aria-pressed', state.muted);
+      btn.textContent = state.muted ? 'Unmute alerts' : 'Mute alerts';
+    }
+  }
+
+  function toggleMute() {
+    state.muted = !state.muted;
+    writeLocal('fl_muted', state.muted);
+    applyMute();
+  }
+
+  function togglePause() {
+    setAutoRefresh(!state.autoRefresh);
+    var btn = ui.pauseBtn;
+    if (btn) {
+      btn.textContent = state.autoRefresh ? 'Pause auto-refresh' : 'Resume auto-refresh';
+    }
+  }
+
+  function toggleStreams() {
+    state.streamsOn = !state.streamsOn;
+    writeLocal('fl_streams', state.streamsOn);
+    var strip = document.getElementById('status-strip');
+    var btn = ui.streamsBtn;
+    if (strip) strip.style.display = state.streamsOn ? '' : 'none';
+    if (btn) {
+      btn.setAttribute('aria-pressed', state.streamsOn);
+      btn.textContent = state.streamsOn ? 'Status stream: on' : 'Status stream: off';
+    }
+  }
+
+  function showKeyboardHelp() {
+    var help = document.getElementById('keyboard-help');
+    if (!help) {
+      help = document.createElement('div');
+      help.id = 'keyboard-help';
+      help.role = 'dialog';
+      help.ariaLabel = 'Keyboard shortcuts';
+      help.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;max-width:520px;z-index:50;background:#121b24;border:1px solid var(--line-strong);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);';
+      help.innerHTML = '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px;">Keyboard shortcuts</div>' +
+        '<div style="font-size:13px;line-height:1.7;">' +
+        '<b>?</b> Show this help &middot; <b>r</b> Refresh now &middot; <b>p</b> Pause/Resume auto-refresh<br>' +
+        '<b>m</b> Mute/Unmute alerts (this tab only) &middot; <b>d</b> Toggle density<br>' +
+        '<b>s</b> Show/Hide status stream &middot; <b>Escape</b> Close help or expansions' +
+        '</div>' +
+        '<button id="keyboard-help-close" class="btn btn-secondary" type="button" style="margin-top:10px;">Close</button>';
+      document.body.appendChild(help);
+      document.getElementById('keyboard-help-close').addEventListener('click', hideKeyboardHelp);
+    }
+    help.style.display = '';
+  }
+
+  function hideKeyboardHelp() {
+    var help = document.getElementById('keyboard-help');
+    if (help) help.style.display = 'none';
+  }
+
+  function onKeydown(e) {
+    if (e.key === '?') {
+      if (document.getElementById('keyboard-help') && document.getElementById('keyboard-help').style.display !== 'none') {
+        hideKeyboardHelp();
+      } else {
+        showKeyboardHelp();
+      }
+      return;
+    }
+    var help = document.getElementById('keyboard-help');
+    if (help && help.style.display !== 'none') {
+      if (e.key === 'Escape') { hideKeyboardHelp(); return; }
+      return;
+    }
+    if (e.key === 'Escape') {
+      collapseActiveExpansion();
+      return;
+    }
+    var ch = e.key.toLowerCase();
+    if (ch === 'r') { e.preventDefault(); ui.refreshAll.click(); return; }
+    if (ch === 'p') { e.preventDefault(); togglePause(); return; }
+    if (ch === 'm') { e.preventDefault(); toggleMute(); return; }
+    if (ch === 'd') { e.preventDefault(); toggleDensity(); return; }
+    if (ch === 's') { e.preventDefault(); toggleStreams(); return; }
+  }
+
+  function collapseActiveExpansion() {
+    if (state.expandedCluster != null) {
+      var anchor = document.querySelector('tr[data-cluster-id="' + esc(String(state.expandedCluster)) + '"]');
+      var tbody = anchor ? anchor.closest('tbody') : null;
+      if (tbody) collapseCluster(tbody);
+    }
+    if (state.expandedItem != null) {
+      var prev = ui.itemsBody.querySelector('tr[data-item-members]');
+      if (prev) prev.remove();
+      state.expandedItem = null;
+    }
+  }
+
   function collapseCluster(tbody) {
     if (!tbody) return;
     const prev = tbody.querySelector('tr[data-members-for]');
@@ -1073,7 +1213,10 @@
       }
     }
     const span = tbody.closest('table')?.querySelectorAll('thead th').length || 5;
-    row.insertAdjacentHTML('afterend', `<tr data-members-for="${esc(id)}"><td colspan="${span}"><div class="cluster-members">${clusterMembersHtml(members)}</div></td></tr>`);
+    const wrap = tbody.closest('.table-wrap');
+    preserveScroll(wrap, () => {
+      row.insertAdjacentHTML('afterend', `<tr data-members-for="${esc(id)}"><td colspan="${span}"><div class="cluster-members">${clusterMembersHtml(members)}</div></td></tr>`);
+    });
     if (btn) btn.textContent = 'Hide members';
   }
 
@@ -1112,7 +1255,10 @@
         return;
       }
     }
-    tr.insertAdjacentHTML('afterend', `<tr data-item-members="${esc(clusterId)}"><td colspan="7"><div class="cluster-members">${clusterMembersHtml(members)}</div></td></tr>`);
+    const wrap = ui.itemsBody.closest('.table-wrap');
+    preserveScroll(wrap, () => {
+      tr.insertAdjacentHTML('afterend', `<tr data-item-members="${esc(clusterId)}"><td colspan="7"><div class="cluster-members">${clusterMembersHtml(members)}</div></td></tr>`);
+    });
   }
 
   async function loadPoison(auto = false) {
@@ -1385,7 +1531,16 @@
 
   setDefaultWindow();
   setAutoRefresh(true);
+  applyDensity();
+  applyMute();
+  toggleStreams();
+  if (ui.pauseBtn) ui.pauseBtn.textContent = state.autoRefresh ? 'Pause auto-refresh' : 'Resume auto-refresh';
+  ui.pauseBtn.addEventListener('click', togglePause);
+  ui.muteBtn.addEventListener('click', toggleMute);
+  ui.densityBtn.addEventListener('click', toggleDensity);
+  ui.streamsBtn.addEventListener('click', toggleStreams);
   document.body.addEventListener('click', onSortableHeaderClick);
+  document.body.addEventListener('keydown', onKeydown);
   (async () => {
     await loadCategories();
     await loadHealth();
@@ -1399,14 +1554,4 @@
     loadImportance().catch(() => {});
     loadPublished().catch(() => {});
   })();
-})();
-
-
-/* dashboard-overhaul hooks */
-(function(){
-  try { localStorage.setItem('fl_view','reader'); } catch(e){}
-  var u='https://feedly.com/i/subscription/feed/'+encodeURIComponent(location.href);
-  var i='https://www.inoreader.com/feed/'+encodeURIComponent(location.href);
-  document.addEventListener('keydown',function(e){});
-  window.__fl={feedly:u,inoreader:i};
-})();
+  })();

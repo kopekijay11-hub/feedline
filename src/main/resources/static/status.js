@@ -36,6 +36,13 @@
   }
 
   function renderOpsBadge() {
+    if (document.body.classList.contains('alerts-muted')) {
+      var btn = document.getElementById('view-ops-btn');
+      if (btn) btn.classList.remove('has-alerts');
+      var badge = document.getElementById('ops-alert-count');
+      if (badge) badge.remove();
+      return;
+    }
     var btn = document.getElementById('view-ops-btn');
     if (!btn) return;
     var needing = health && health.needing != null ? health.needing : 0;
