@@ -32,6 +32,8 @@
     expandedItem: null,
     topStories: false,
     clusterMembersCache: new Map(),
+    clusterSort: { clusters: null, importance: null, published: null },
+    lastClusters: { clusters: [], importance: [], published: [] },
   };
 
   const el = (id) => document.getElementById(id);
@@ -831,38 +833,9 @@
     try {
       const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=recent');
       const clusters = Array.isArray(data) ? data : [];
-      const wrap = ui.clustersBody.closest('.table-wrap');
-      preserveScroll(wrap, () => {
-        ui.clustersBody.innerHTML = clusters.length ? clusters.map(c => {
-          const more = Math.max(0, (c.sourceNames || []).length - 4);
-          const shown = (c.sourceNames || []).slice(0, 4);
-          const sources = shown.map(n => esc(n)).join(', ') + (more > 0 ? ` +${more} more` : '');
-          return `<tr data-cluster-id="${esc(c.id)}">
-            <td><div>${esc(c.representativeTitle || '—')}</div></td>
-            <td class="mono">${esc(fmtNumber(c.memberCount))} reports</td>
-            <td>${sources}</td>
-            <td>${fmtTime(c.lastSeenAt)}</td>
-            <td><button class="cluster-toggle" data-cluster-id="${esc(c.id)}" type="button">Show members</button></td>
-          </tr>`;
-        }).join('') : '<tr><td colspan="5" class="empty">No clusters in the last 48 hours.</td></tr>';
-      });
-      ui.clustersBody.querySelectorAll('.cluster-toggle').forEach(btn => {
-        btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), ui.clustersBody));
-      });
-      // re-expand a previously expanded cluster if it is still present
-      if (state.expandedCluster != null && clusters.some(c => c.id != null && c.id.toString() === String(state.expandedCluster))) {
-        const c = clusters.find(x => x.id != null && x.id.toString() === String(state.expandedCluster));
-        toggleCluster(String(c.id), ui.clustersBody);
-      }
-      clearError(ui.clustersError);
-      const now = new Date();
-      state.panel.clusters.lastUpdated = now;
-      state.panel.clusters.hasData = true;
-      if (clusters.length === 0) {
-        setPanelState('clusters', 'empty', 'Empty — no clusters');
-      } else {
-        setPanelState('clusters', 'ready', `Last updated ${fmtClock(now)} — ${clusters.length} clusters`);
-      }
+      state.lastClusters.clusters = clusters;
+      state.clusterSort.clusters = null;
+      renderClusterTable('clusters', clusters, ui.clustersBody, ui.clustersState, ui.clustersSummary, ui.clustersError, false);
       return true;
     } catch (err) {
       if (err && err.offline) {
@@ -887,39 +860,9 @@
     try {
       const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=importance');
       const clusters = Array.isArray(data) ? data : [];
-      const wrap = ui.importanceBody.closest('.table-wrap');
-      preserveScroll(wrap, () => {
-        ui.importanceBody.innerHTML = clusters.length ? clusters.map(c => {
-          const more = Math.max(0, (c.sourceNames || []).length - 4);
-          const shown = (c.sourceNames || []).slice(0, 4);
-          const sources = shown.map(n => esc(n)).join(', ') + (more > 0 ? ` +${more} more` : '');
-          return `<tr data-cluster-id="${esc(c.id)}">
-            <td><div>${esc(c.representativeTitle || '—')}</div></td>
-            <td class="mono">${esc(fmtNumber(c.importanceScore))}</td>
-            <td class="mono">${esc(fmtNumber(c.memberCount))} reports</td>
-            <td>${sources}</td>
-            <td>${fmtTime(c.lastSeenAt)}</td>
-            <td><button class="cluster-toggle" data-cluster-id="${esc(c.id)}" type="button">Show members</button></td>
-          </tr>`;
-        }).join('') : '<tr><td colspan="6" class="empty">No clusters in the last 48 hours.</td></tr>';
-      });
-      ui.importanceBody.querySelectorAll('.cluster-toggle').forEach(btn => {
-        btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), ui.importanceBody));
-      });
-      // re-expand a previously expanded cluster if it is still present
-      if (state.expandedCluster != null && clusters.some(c => c.id != null && c.id.toString() === String(state.expandedCluster))) {
-        const c = clusters.find(x => x.id != null && x.id.toString() === String(state.expandedCluster));
-        toggleCluster(String(c.id), ui.importanceBody);
-      }
-      clearError(ui.importanceError);
-      const now = new Date();
-      state.panel.importance.lastUpdated = now;
-      state.panel.importance.hasData = true;
-      if (clusters.length === 0) {
-        setPanelState('importance', 'empty', 'Empty — no clusters');
-      } else {
-        setPanelState('importance', 'ready', `Last updated ${fmtClock(now)} — ${clusters.length} clusters`);
-      }
+      state.lastClusters.importance = clusters;
+      state.clusterSort.importance = null;
+      renderClusterTable('importance', clusters, ui.importanceBody, ui.importanceState, ui.importanceSummary, ui.importanceError, true);
       return true;
     } catch (err) {
       if (err && err.offline) {
@@ -939,38 +882,143 @@
     }
   }
 
-  async function loadPublished(auto = false) {
-    if (!auto) setPanelState('published', 'loading', 'Loading…');
-    try {
-      const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=published');
-      const clusters = Array.isArray(data) ? data : [];
-      const wrap = ui.publishedBody.closest('.table-wrap');
-      preserveScroll(wrap, () => {
-        ui.publishedBody.innerHTML = clusters.length ? clusters.map(c => {
+  // Shared renderer for the three cluster tables (Top Stories / importance / Most Published).
+  // `panel` keys state.clusterSort / state.lastClusters / state.panel. `hasScore` renders the
+  // Score cell (importance panel only). Default server order is preserved until a header is clicked.
+  function renderClusterTable(panel, clusters, tbody, stateEl, summaryEl, errorEl, hasScore) {
+    const wrap = tbody.closest('.table-wrap');
+    const sort = state.clusterSort[panel];
+    const ordered = sort == null ? clusters : sortClusters([...clusters], sort.field, sort.dir);
+    const spanCount = hasScore ? 6 : 5;
+    preserveScroll(wrap, () => {
+      tbody.innerHTML = '';
+      if (ordered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${spanCount}" class="empty">No clusters in the last 48 hours.</td></tr>`;
+      } else {
+        tbody.innerHTML = ordered.map(c => {
           const more = Math.max(0, (c.sourceNames || []).length - 4);
           const shown = (c.sourceNames || []).slice(0, 4);
           const sources = shown.map(n => esc(n)).join(', ') + (more > 0 ? ` +${more} more` : '');
+          const scoreCell = hasScore
+            ? `<td class="mono">${esc(fmtNumber(c.importanceScore))}</td>`
+            : '';
           return `<tr data-cluster-id="${esc(c.id)}">
             <td><div>${esc(c.representativeTitle || '—')}</div></td>
+            ${scoreCell}
             <td class="mono">${esc(fmtNumber(c.memberCount))} reports</td>
             <td>${sources}</td>
             <td>${fmtTime(c.lastSeenAt)}</td>
             <td><button class="cluster-toggle" data-cluster-id="${esc(c.id)}" type="button">Show members</button></td>
           </tr>`;
-        }).join('') : '<tr><td colspan="5" class="empty">No clusters in the last 48 hours.</td></tr>';
-      });
-      ui.publishedBody.querySelectorAll('.cluster-toggle').forEach(btn => {
-        btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), ui.publishedBody));
-      });
-      clearError(ui.publishedError);
-      const now = new Date();
-      state.panel.published.lastUpdated = now;
-      state.panel.published.hasData = true;
-      if (clusters.length === 0) {
-        setPanelState('published', 'empty', 'Empty — no clusters');
-      } else {
-        setPanelState('published', 'ready', `Last updated ${fmtClock(now)} — ${clusters.length} clusters`);
+        }).join('');
       }
+    });
+    tbody.querySelectorAll('.cluster-toggle').forEach(btn => {
+      btn.addEventListener('click', () => toggleCluster(btn.getAttribute('data-cluster-id'), tbody));
+    });
+    // re-expand a previously expanded cluster if it is still present
+    if (state.expandedCluster != null && ordered.some(c => c.id != null && c.id.toString() === String(state.expandedCluster))) {
+      const c = ordered.find(x => x.id != null && x.id.toString() === String(state.expandedCluster));
+      toggleCluster(String(c.id), tbody);
+    }
+    clearError(errorEl);
+    const now = new Date();
+    state.panel[panel].lastUpdated = now;
+    state.panel[panel].hasData = true;
+    if (ordered.length === 0) {
+      setPanelState(panel, 'empty', 'Empty — no clusters');
+    } else {
+      setPanelState(panel, 'ready', `Last updated ${fmtClock(now)} — ${ordered.length} clusters`);
+    }
+    const sortName = panel === 'importance' ? 'importance' : panel === 'published' ? 'published' : 'recent';
+    if (summaryEl) summaryEl.textContent = `GET /api/v1/clusters?sinceHours=48&sort=${sortName}`;
+  }
+
+  function defaultSortDir(field) {
+    if (field === 'memberCount' || field === 'sourceCount' || field === 'importanceScore') return 'desc';
+    if (field === 'title') return 'asc';
+    return 'desc';
+  }
+
+  function clusterValue(c, field) {
+    switch (field) {
+      case 'title': return String(c == null ? '' : c.representativeTitle || '');
+      case 'memberCount': return Number(c == null ? 0 : c.memberCount) || 0;
+      case 'sourceCount': return Number((c == null || c.sourceNames == null ? [] : c.sourceNames).length);
+      case 'lastSeenAt': return c == null || c.lastSeenAt == null ? NaN : new Date(c.lastSeenAt).getTime();
+      case 'importanceScore': return Number(c == null ? 0 : c.importanceScore) || 0;
+      default: return 0;
+    }
+  }
+
+  function sortClusters(clusters, field, dir) {
+    clusters.sort((a, b) => {
+      const av = clusterValue(a, field);
+      const bv = clusterValue(b, field);
+      let cmp;
+      if (field === 'title') {
+        cmp = String(av).localeCompare(String(bv));
+      } else if (Number.isFinite(av) && Number.isFinite(bv)) {
+        cmp = av - bv;
+      } else {
+        cmp = 0;
+      }
+      return dir === 'desc' ? -cmp : cmp;
+    });
+    return clusters;
+  }
+
+  function updateSortArrows() {
+    ['clusters', 'importance', 'published'].forEach(panel => {
+      const sort = state.clusterSort[panel];
+      const tbody = panel === 'clusters' ? ui.clustersBody : panel === 'importance' ? ui.importanceBody : ui.publishedBody;
+      const table = tbody.closest('table');
+      if (!table) return;
+      table.querySelectorAll('th.sortable').forEach(th => {
+        const arrow = th.querySelector('.sort-arrow');
+        const field = th.dataset.sort;
+        if (!arrow) return;
+        if (sort && sort.field === field) {
+          arrow.textContent = sort.dir === 'asc' ? '\u25B2' : '\u25BC';
+          th.setAttribute('aria-sort', sort.dir === 'asc' ? 'ascending' : 'descending');
+        } else {
+          arrow.textContent = '';
+          th.removeAttribute('aria-sort');
+        }
+      });
+    });
+  }
+
+  function onSortableHeaderClick(e) {
+    const th = e.target && typeof e.target.closest === 'function' ? e.target.closest('th.sortable') : null;
+    if (!th) return;
+    const panel = th.closest('[data-panel]')?.dataset.panel;
+    const field = th.dataset.sort;
+    if (!panel || !field || !['clusters', 'importance', 'published'].includes(panel)) return;
+    e.preventDefault();
+    const cur = state.clusterSort[panel];
+    const dir = (cur && cur.field === field) ? (cur.dir === 'asc' ? 'desc' : 'asc') : defaultSortDir(field);
+    state.clusterSort[panel] = { field, dir };
+    const clusters = state.lastClusters[panel] || [];
+    const tbody = panel === 'clusters' ? ui.clustersBody : panel === 'importance' ? ui.importanceBody : ui.publishedBody;
+    const stateEl = panel === 'clusters' ? ui.clustersState : panel === 'importance' ? ui.importanceState : ui.publishedState;
+    const summaryEl = panel === 'clusters' ? ui.clustersSummary : panel === 'importance' ? ui.importanceSummary : ui.publishedSummary;
+    const errorEl = panel === 'clusters' ? ui.clustersError : panel === 'importance' ? ui.importanceError : ui.publishedError;
+    const hasScore = panel === 'importance';
+    const sorted = sortClusters([...clusters], field, dir);
+    renderClusterTable(panel, sorted, tbody, stateEl, summaryEl, errorEl, hasScore);
+    state.lastClusters[panel] = sorted;
+    updateSortArrows();
+  }
+
+  async function loadPublished(auto = false) {
+    if (!auto) setPanelState('published', 'loading', 'Loading…');
+    try {
+      const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=published');
+      const clusters = Array.isArray(data) ? data : [];
+      state.lastClusters.published = clusters;
+      state.clusterSort.published = null;
+      renderClusterTable('published', clusters, ui.publishedBody, ui.publishedState, ui.publishedSummary, ui.publishedError, false);
       return true;
     } catch (err) {
       if (err && err.offline) {
@@ -1337,6 +1385,7 @@
 
   setDefaultWindow();
   setAutoRefresh(true);
+  document.body.addEventListener('click', onSortableHeaderClick);
   (async () => {
     await loadCategories();
     await loadHealth();

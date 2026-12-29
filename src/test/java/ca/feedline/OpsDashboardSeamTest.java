@@ -134,7 +134,7 @@ class OpsDashboardSeamTest {
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(html).contains("Most published");
         assertThat(html).contains("id=\"published-body\"");
-        assertThat(html).contains("<th>Score</th>");
+        assertThat(html).contains("data-sort=\"importanceScore\"");
         assertThat(html).contains("Top stories — same story, many sources");
 
         int topStoriesPanel = html.indexOf("data-panel=\"clusters\"");
