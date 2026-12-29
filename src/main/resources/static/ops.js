@@ -871,6 +871,8 @@
         showError(ui.jobsError, err);
       }
     }
+  }
+
   function leagueOfSource(sourceName) {
     return SPORTS_LEAGUE_OF_SOURCE[sourceName] || null;
   }

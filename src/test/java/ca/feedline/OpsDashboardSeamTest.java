@@ -339,4 +339,22 @@ class OpsDashboardSeamTest {
         assertThat(js).contains("America/Toronto");
         assertThat(js).doesNotContain("replace('Z', ' UTC')");
     }
+
+    @Test
+    void opsJsDeclaresFunctionsAtTopLevel() throws Exception {
+        String js = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        int loadJobs = js.indexOf("async function loadJobs");
+        int loadSports = js.indexOf("async function loadSports");
+        int leagueOfSource = js.indexOf("function leagueOfSource");
+        int loadClusters = js.indexOf("async function loadClusters");
+
+        assertThat(loadJobs).as("loadJobs present").isGreaterThanOrEqualTo(0);
+        assertThat(loadSports).as("loadSports present").isGreaterThan(loadJobs);
+        assertThat(leagueOfSource).as("sports helpers after loadJobs block").isGreaterThan(loadJobs);
+        assertThat(loadClusters).as("loadClusters follows sports helpers").isGreaterThan(loadSports);
+        assertThat(js.substring(loadJobs, leagueOfSource)).doesNotContain("async function loadSports");
+    }
 }

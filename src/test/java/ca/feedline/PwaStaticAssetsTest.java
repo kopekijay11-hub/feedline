@@ -81,4 +81,26 @@ class PwaStaticAssetsTest {
         assertThat(body).contains("/ops.css");
         assertThat(body).contains("/ops.js");
     }
+
+    @Test
+    void opsJsIsSyntacticallyValid() throws Exception {
+        String body = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("ops", ".js");
+        try {
+            java.nio.file.Files.writeString(tmp, body);
+            ProcessBuilder pb = new ProcessBuilder("node", "--check", tmp.toString());
+            pb.redirectErrorStream(true);
+            Process proc = pb.start();
+            String output = new String(proc.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            int exit = proc.waitFor();
+            assertThat(exit)
+                    .as("ops.js must be syntactically valid (node --check). Output:%n%s", output)
+                    .isZero();
+        } finally {
+            java.nio.file.Files.deleteIfExists(tmp);
+        }
+    }
 }
