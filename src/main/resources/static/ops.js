@@ -58,7 +58,14 @@
     globalSearchQuery: null,
     globalSearchTimer: null,
     searchRestoreView: 'reader',
+    lastSearchItems: [],
+    savedSearches: [],
+    savedSearchStatus: {},
+    savedSearchUndo: null,
   };
+
+  const SAVED_SEARCHES_KEY = 'fl_saved_searches';
+  const SAVED_SEARCH_MAX_SEEN_IDS = 200;
 
   function readLocal(key, fallback) {
     try {
@@ -97,6 +104,10 @@
     searchCount: el('search-count'),
     searchBody: el('search-results-body'),
     searchError: el('search-error'),
+    saveSearchBtn: el('save-search-btn'),
+    savedSearchesBar: el('saved-searches-bar'),
+    savedSearchesChips: el('saved-searches-chips'),
+    savedSearchesUndo: el('saved-searches-undo'),
     actuatorStatus: el('actuator-status'),
     actuatorDetail: el('actuator-detail'),
     outboxPending: el('outbox-pending'),
@@ -665,14 +676,17 @@
       ui.searchError.textContent = '';
       ui.searchError.classList.add('hidden');
     }
+    updateSaveSearchButton();
     if (!Array.isArray(items) || items.length === 0) {
       ui.searchBody.innerHTML = '<div class="empty">No matching items.</div>';
       return;
     }
+    const newIdSet = state.lastNewItemIds;
     ui.searchBody.innerHTML = items.map(item => {
       const cat = globalSearchCategoryOf(item);
       const source = sourceNameForItem(item);
       const time = item.publishedAt || item.fetchedAt;
+      const isNew = !!(newIdSet && item && item.id != null && newIdSet.has(Number(item.id)));
       const safeUrl = safeHttpUrl(item.link);
       let linkHtml;
       if (safeUrl) {
@@ -682,8 +696,8 @@
       } else {
         linkHtml = '<span class="muted">—</span>';
       }
-      return `<div class="search-result">
-        <span class="search-cat search-cat-${cat}">${esc(cat)}</span>
+      return `<div class="search-result${isNew ? ' search-result-new' : ''}">
+        <span class="search-cat search-cat-${cat}">${esc(cat)}</span>${isNew ? '<span class="search-new-badge">NEW</span>' : ''}
         <div class="search-result-main">
           <div class="search-result-title">${esc(item.title || '—')}</div>
           <div class="search-result-meta">${esc(source)} · ${fmtTime(time)}</div>
@@ -701,12 +715,16 @@
 
   async function runGlobalSearch(query) {
     state.globalSearchQuery = query;
+    const pinId = state.pendingSavedPinId || null;
+    state.pendingSavedPinId = null;
+    state.lastNewItemIds = null;
     if (state.globalSearchTimer) {
       clearTimeout(state.globalSearchTimer);
       state.globalSearchTimer = null;
     }
     state.searchRestoreView = captureRestoreView();
     setSearchViewVisible(true);
+    updateSaveSearchButton();
     const params = new URLSearchParams();
     params.set('q', query);
     params.set('size', '100');
@@ -717,6 +735,17 @@
       const data = await fetchJson('/api/v1/items?' + params.toString());
       const items = Array.isArray(data.items) ? data.items : [];
       const total = (data && data.total != null) ? data.total : items.length;
+      state.lastSearchItems = items;
+      if (pinId) {
+        const pin = state.savedSearches.find(p => p.id === pinId);
+        if (pin) {
+          const { newItems } = computeNewMatches(items, pin);
+          state.lastNewItemIds = new Set(newItems.map(i => Number(i.id)));
+          renderSearchResults(items, total, query);
+          markPinSeen(pin.id, items);
+          return;
+        }
+      }
       renderSearchResults(items, total, query);
     } catch (err) {
       showSearchError(err);
@@ -736,7 +765,320 @@
       ui.searchError.classList.add('hidden');
     }
     state.globalSearchQuery = null;
+    state.lastSearchItems = [];
+    state.lastNewItemIds = null;
+    state.pendingSavedPinId = null;
+    updateSaveSearchButton();
     setSearchViewVisible(false);
+  }
+
+  function capSeenIds(ids) {
+    const out = [];
+    const seen = new Set();
+    for (const raw of (ids || [])) {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || seen.has(n)) continue;
+      seen.add(n);
+      out.push(n);
+      if (out.length >= SAVED_SEARCH_MAX_SEEN_IDS) break;
+    }
+    return out;
+  }
+
+  function normalizeSavedSearches(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    const seenQueries = new Set();
+    for (const entry of raw) {
+      if (!entry || typeof entry !== 'object') continue;
+      const query = typeof entry.query === 'string' ? entry.query.trim() : '';
+      if (!query) continue;
+      const key = query.toLowerCase();
+      if (seenQueries.has(key)) continue;
+      seenQueries.add(key);
+      out.push({
+        id: (typeof entry.id === 'string' && entry.id) ? entry.id : ('ss_' + key),
+        query,
+        label: (typeof entry.label === 'string' && entry.label.trim()) ? entry.label.trim() : query,
+        lastSeenAt: (typeof entry.lastSeenAt === 'string' && !Number.isNaN(Date.parse(entry.lastSeenAt))) ? entry.lastSeenAt : null,
+        seenIds: capSeenIds(entry.seenIds),
+      });
+    }
+    return out;
+  }
+
+  function persistSavedSearches() {
+    writeLocal(SAVED_SEARCHES_KEY, state.savedSearches);
+  }
+
+  function maxItemTimestamp(items, fallbackIso) {
+    let bestMs = fallbackIso ? Date.parse(fallbackIso) : NaN;
+    for (const item of (items || [])) {
+      const raw = item && (item.fetchedAt || item.publishedAt);
+      const ms = raw ? Date.parse(raw) : NaN;
+      if (!Number.isNaN(ms) && (Number.isNaN(bestMs) || ms > bestMs)) {
+        bestMs = ms;
+      }
+    }
+    return Number.isNaN(bestMs) ? new Date().toISOString() : new Date(bestMs).toISOString();
+  }
+
+  function isItemNewForPin(item, pin) {
+    if (!item || item.id == null) return false;
+    const id = Number(item.id);
+    const seenSet = new Set((pin && pin.seenIds ? pin.seenIds : []).map(Number));
+    if (seenSet.has(id)) return false;
+    if (pin && pin.lastSeenAt && item.fetchedAt) {
+      const itemMs = Date.parse(item.fetchedAt);
+      const seenMs = Date.parse(pin.lastSeenAt);
+      if (!Number.isNaN(itemMs) && !Number.isNaN(seenMs)) {
+        return itemMs >= seenMs;
+      }
+    }
+    return true;
+  }
+
+  function computeNewMatches(items, pin) {
+    const list = Array.isArray(items) ? items : [];
+    const newItems = list.filter(item => isItemNewForPin(item, pin));
+    return { newItems, newCount: newItems.length };
+  }
+
+  function findSavedSearchByQuery(query) {
+    const norm = (query || '').trim().toLowerCase();
+    if (!norm) return null;
+    return state.savedSearches.find(p => p.query.toLowerCase() === norm) || null;
+  }
+
+  function updateSaveSearchButton() {
+    if (!ui.saveSearchBtn) return;
+    const q = (state.globalSearchQuery || '').trim();
+    if (!q) {
+      ui.saveSearchBtn.disabled = true;
+      ui.saveSearchBtn.textContent = 'Save this search';
+      ui.saveSearchBtn.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    const existing = findSavedSearchByQuery(q);
+    if (existing) {
+      ui.saveSearchBtn.disabled = true;
+      ui.saveSearchBtn.textContent = 'Saved';
+      ui.saveSearchBtn.setAttribute('aria-pressed', 'true');
+    } else {
+      ui.saveSearchBtn.disabled = false;
+      ui.saveSearchBtn.textContent = 'Save this search';
+      ui.saveSearchBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  function saveCurrentSearch() {
+    const q = (state.globalSearchQuery || '').trim();
+    if (!q) return;
+    if (findSavedSearchByQuery(q)) {
+      updateSaveSearchButton();
+      return;
+    }
+    const items = Array.isArray(state.lastSearchItems) ? state.lastSearchItems : [];
+    const pin = {
+      id: 'ss_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      query: q,
+      label: q,
+      lastSeenAt: maxItemTimestamp(items, new Date().toISOString()),
+      seenIds: capSeenIds(items.map(i => Number(i.id))),
+    };
+    state.savedSearches.push(pin);
+    state.savedSearchStatus[pin.id] = { state: 'zero', count: 0 };
+    persistSavedSearches();
+    renderSavedSearches();
+    updateSaveSearchButton();
+  }
+
+  function markPinSeen(pinId, items) {
+    const pin = state.savedSearches.find(p => p.id === pinId);
+    if (!pin) return;
+    const list = Array.isArray(items) ? items : [];
+    pin.lastSeenAt = maxItemTimestamp(list, pin.lastSeenAt || new Date().toISOString());
+    const newIds = list.map(i => Number(i && i.id)).filter(n => Number.isFinite(n));
+    pin.seenIds = capSeenIds(newIds.concat(pin.seenIds || []));
+    state.savedSearchStatus[pin.id] = { state: 'zero', count: 0 };
+    persistSavedSearches();
+    renderSavedSearches();
+  }
+
+  function removeSavedSearch(pinId) {
+    const idx = state.savedSearches.findIndex(p => p.id === pinId);
+    if (idx === -1) return;
+    const removed = state.savedSearches.splice(idx, 1)[0];
+    delete state.savedSearchStatus[pinId];
+    persistSavedSearches();
+    if (state.savedSearchUndo && state.savedSearchUndo.timer) {
+      clearTimeout(state.savedSearchUndo.timer);
+    }
+    const timer = setTimeout(() => {
+      state.savedSearchUndo = null;
+      renderSavedSearches();
+    }, 6000);
+    state.savedSearchUndo = { pin: removed, index: idx, timer };
+    renderSavedSearches();
+    updateSaveSearchButton();
+  }
+
+  function undoRemoveSavedSearch() {
+    if (!state.savedSearchUndo || !state.savedSearchUndo.pin) return;
+    const { pin, index, timer } = state.savedSearchUndo;
+    if (timer) clearTimeout(timer);
+    state.savedSearchUndo = null;
+    if (!findSavedSearchByQuery(pin.query)) {
+      const insertAt = Math.min(Math.max(0, index), state.savedSearches.length);
+      state.savedSearches.splice(insertAt, 0, pin);
+      persistSavedSearches();
+      checkSavedSearch(pin).catch(() => {});
+    }
+    renderSavedSearches();
+    updateSaveSearchButton();
+  }
+
+  function badgePresentation(status) {
+    if (!status || status.state === 'checking') {
+      return { state: 'checking', text: '…', title: 'Checking for new matches' };
+    }
+    if (status.state === 'offline') {
+      return { state: 'offline', text: 'offline', title: 'Offline — cannot check for new matches' };
+    }
+    if (status.state === 'error') {
+      return { state: 'error', text: "couldn't check", title: "Couldn't check for new matches" };
+    }
+    if (status.state === 'new' && status.count > 0) {
+      return { state: 'new', text: String(status.count), title: status.count + ' new since last visit' };
+    }
+    return { state: 'zero', text: '0', title: 'No new matches since last visit' };
+  }
+
+  function renderSavedSearches() {
+    if (!ui.savedSearchesBar || !ui.savedSearchesChips) return;
+    const hasPins = state.savedSearches.length > 0;
+    const hasUndo = !!(state.savedSearchUndo && state.savedSearchUndo.pin);
+    ui.savedSearchesBar.classList.toggle('hidden', !hasPins && !hasUndo);
+
+    ui.savedSearchesChips.innerHTML = '';
+    for (const pin of state.savedSearches) {
+      const chip = document.createElement('div');
+      chip.className = 'saved-pin';
+      chip.setAttribute('role', 'listitem');
+      chip.dataset.pinId = pin.id;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'saved-pin-btn';
+      btn.dataset.pinId = pin.id;
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'saved-pin-label';
+      labelEl.textContent = pin.label || pin.query;
+
+      const pres = badgePresentation(state.savedSearchStatus[pin.id]);
+      const badgeEl = document.createElement('span');
+      badgeEl.className = 'saved-pin-badge';
+      badgeEl.dataset.state = pres.state;
+      badgeEl.textContent = pres.text;
+      badgeEl.title = pres.title;
+
+      btn.appendChild(labelEl);
+      btn.appendChild(badgeEl);
+      btn.addEventListener('click', () => openSavedSearch(pin.id));
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'saved-pin-remove';
+      removeBtn.dataset.pinId = pin.id;
+      removeBtn.setAttribute('aria-label', 'Remove saved search ' + (pin.label || pin.query));
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeSavedSearch(pin.id);
+      });
+
+      chip.appendChild(btn);
+      chip.appendChild(removeBtn);
+      ui.savedSearchesChips.appendChild(chip);
+    }
+
+    if (ui.savedSearchesUndo) {
+      if (hasUndo) {
+        ui.savedSearchesUndo.classList.remove('hidden');
+        ui.savedSearchesUndo.innerHTML = '';
+        const msg = document.createElement('span');
+        msg.textContent = `Removed “${state.savedSearchUndo.pin.label || state.savedSearchUndo.pin.query}”`;
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.className = 'saved-searches-undo-btn';
+        undoBtn.textContent = 'Undo';
+        undoBtn.addEventListener('click', undoRemoveSavedSearch);
+        ui.savedSearchesUndo.appendChild(msg);
+        ui.savedSearchesUndo.appendChild(undoBtn);
+      } else {
+        ui.savedSearchesUndo.classList.add('hidden');
+        ui.savedSearchesUndo.innerHTML = '';
+      }
+    }
+  }
+
+  async function checkSavedSearch(pin) {
+    if (!pin) return;
+    if (!state.savedSearchStatus[pin.id]) {
+      state.savedSearchStatus[pin.id] = { state: 'checking', count: 0 };
+      renderSavedSearches();
+    }
+    const params = new URLSearchParams();
+    params.set('q', pin.query);
+    params.set('size', '100');
+    if (pin.lastSeenAt) params.set('fetchedFrom', pin.lastSeenAt);
+    try {
+      const data = await fetchJson('/api/v1/items?' + params.toString());
+      const items = Array.isArray(data.items) ? data.items : [];
+      const { newCount } = computeNewMatches(items, pin);
+      state.savedSearchStatus[pin.id] = { state: newCount > 0 ? 'new' : 'zero', count: newCount };
+    } catch (err) {
+      if ((err && err.offline) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        state.savedSearchStatus[pin.id] = { state: 'offline', count: 0 };
+      } else {
+        state.savedSearchStatus[pin.id] = { state: 'error', count: 0 };
+      }
+    }
+    renderSavedSearches();
+  }
+
+  async function checkAllSavedSearches() {
+    if (!state.savedSearches.length) return;
+    await Promise.all(state.savedSearches.map(pin => checkSavedSearch(pin)));
+  }
+
+  function openSavedSearch(pinId) {
+    const pin = state.savedSearches.find(p => p.id === pinId);
+    if (!pin) return;
+    if (ui.globalSearch) ui.globalSearch.value = pin.query;
+    state.pendingSavedPinId = pin.id;
+    runGlobalSearch(pin.query).catch(() => {});
+  }
+
+  function initSavedSearches() {
+    state.savedSearches = normalizeSavedSearches(readLocal(SAVED_SEARCHES_KEY, []));
+    renderSavedSearches();
+    if (ui.saveSearchBtn) {
+      ui.saveSearchBtn.addEventListener('click', saveCurrentSearch);
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('offline', () => {
+        for (const pin of state.savedSearches) {
+          state.savedSearchStatus[pin.id] = { state: 'offline', count: 0 };
+        }
+        renderSavedSearches();
+      });
+      window.addEventListener('online', () => {
+        checkAllSavedSearches().catch(() => {});
+      });
+    }
+    checkAllSavedSearches().catch(() => {});
   }
 
   function initGlobalSearch() {
@@ -1715,6 +2057,7 @@
         loadImportance(true).catch(() => {});
         loadJobs(true).catch(() => {});
         loadSports(true).catch(() => {});
+        checkAllSavedSearches().catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
       }, 15000);
     }
@@ -1751,6 +2094,7 @@
     loadImportance(false).catch(() => {});
     loadJobs(false).catch(() => {});
     loadSports(false).catch(() => {});
+    checkAllSavedSearches().catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
     if (state.adminKey) loadPoison(false).catch(() => {});
   });
@@ -1880,6 +2224,7 @@
   renderTopBarHealth();
   window.addEventListener('fl-health', renderTopBarHealth);
   initGlobalSearch();
+  initSavedSearches();
   (async () => {
     await loadCategories();
     await loadHealth();

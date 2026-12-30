@@ -40,6 +40,11 @@
       </nav>
     </header>
 
+    <div id="saved-searches-bar" class="saved-searches-bar hidden" aria-label="Saved searches">
+      <div id="saved-searches-chips" class="saved-searches-chips" role="list"></div>
+      <div id="saved-searches-undo" class="saved-searches-undo hidden" role="status"></div>
+    </div>
+
     <section id="status-strip" class="status-strip" role="status" aria-live="polite"></section>
     <div id="view-reader" class="view" data-view="reader">
      <main class="grid">
@@ -443,6 +448,7 @@
           <div id="search-results-body" class="search-results"></div>
           <div id="search-error" class="inline-error hidden" role="alert"></div>
           <div class="filter-actions">
+            <button id="save-search-btn" class="btn btn-secondary" type="button">Save this search</button>
             <button id="search-clear" class="btn btn-ghost" type="button">Clear search</button>
           </div>
         </section>
