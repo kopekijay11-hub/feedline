@@ -394,6 +394,14 @@ feed:
       url: https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?searchstring=software
       enabled: true
       tags: [SOFTWARE]
+    - name: Canada Job Bank Remote
+      url: https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?fskl=15141
+      enabled: true
+      tags: [REMOTE]
+    - name: Canada Job Bank Ottawa Remote
+      url: https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?mid=22409&fskl=15141
+      enabled: true
+      tags: [OTTAWA, REMOTE]
     - name: ESPN NHL
       url: https://www.espn.com/espn/rss/nhl/news
       enabled: true

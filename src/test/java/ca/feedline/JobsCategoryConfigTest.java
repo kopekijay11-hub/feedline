@@ -31,7 +31,9 @@ class JobsCategoryConfigTest {
                 "Canada Job Bank",
                 "Himalaya",
                 "Canada Job Bank Ottawa",
-                "Canada Job Bank Software");
+                "Canada Job Bank Software",
+                "Canada Job Bank Remote",
+                "Canada Job Bank Ottawa Remote");
         for (String name : admitted) {
             assertThat(configured).contains(name);
             assertThat(categories.get(name)).isEqualTo("Jobs");
@@ -68,6 +70,32 @@ class JobsCategoryConfigTest {
         assertThat(software.get("enabled")).isEqualTo(Boolean.TRUE);
         assertThat(software.get("tags")).isEqualTo(List.of("SOFTWARE"));
         assertThat(software.get("cadence-class")).isNull();
+    }
+
+    @Test
+    void remoteJobSourcesHaveExpectedTagsAndGeneralCadence() throws Exception {
+        Map<String, Object> root = loadYamlRoot();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sources = (List<Map<String, Object>>)
+                ((Map<String, Object>) root.get("feed")).get("sources");
+        Map<String, Map<String, Object>> byName = new java.util.HashMap<>();
+        for (Map<String, Object> s : sources) {
+            byName.put((String) s.get("name"), s);
+        }
+
+        Map<String, Object> remote = byName.get("Canada Job Bank Remote");
+        assertThat(remote).isNotNull();
+        assertThat(remote.get("url")).isEqualTo("https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?fskl=15141");
+        assertThat(remote.get("enabled")).isEqualTo(Boolean.TRUE);
+        assertThat(remote.get("tags")).isEqualTo(List.of("REMOTE"));
+        assertThat(remote.get("cadence-class")).isNull();
+
+        Map<String, Object> ottawaRemote = byName.get("Canada Job Bank Ottawa Remote");
+        assertThat(ottawaRemote).isNotNull();
+        assertThat(ottawaRemote.get("url")).isEqualTo("https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?mid=22409&fskl=15141");
+        assertThat(ottawaRemote.get("enabled")).isEqualTo(Boolean.TRUE);
+        assertThat(ottawaRemote.get("tags")).isEqualTo(List.of("OTTAWA", "REMOTE"));
+        assertThat(ottawaRemote.get("cadence-class")).isNull();
     }
 
     private Map<String, Object> loadYamlRoot() throws Exception {

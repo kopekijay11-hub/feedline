@@ -11,6 +11,8 @@
     'Canada Job Bank Software': 'Software',
     'We Work Remotely': 'Remote',
     'Himalaya': 'Remote',
+    'Canada Job Bank Remote': 'Remote',
+    'Canada Job Bank Ottawa Remote': 'Remote',
   };
   const SPORTS_LEAGUES = ['All', 'NHL', 'NBA', 'NFL', 'MLB', 'Golf', 'Soccer'];
   const SPORTS_LEAGUE_OF_SOURCE = {

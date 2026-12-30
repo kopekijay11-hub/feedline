@@ -91,6 +91,14 @@ class PollingCadenceTest {
 
         FeedSource himalaya = stored("Himalaya", "https://himalayas.app/jobs/rss");
         assertThat(cadence.intervalFor(himalaya.getName(), himalaya.getUrl())).isEqualTo(Duration.ofSeconds(300));
+
+        FeedSource jbRemote = stored("Canada Job Bank Remote",
+                "https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?fskl=15141");
+        assertThat(cadence.intervalFor(jbRemote.getName(), jbRemote.getUrl())).isEqualTo(Duration.ofSeconds(300));
+
+        FeedSource jbOttawaRemote = stored("Canada Job Bank Ottawa Remote",
+                "https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?mid=22409&fskl=15141");
+        assertThat(cadence.intervalFor(jbOttawaRemote.getName(), jbOttawaRemote.getUrl())).isEqualTo(Duration.ofSeconds(300));
     }
 
     private static FeedProperties.Source source(String name, String url, String cadenceClass) {
