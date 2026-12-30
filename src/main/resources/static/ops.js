@@ -1780,10 +1780,15 @@
         }).join('') + '</div>'
       : '';
 
+    const feelsLikeHtml = current && current.feelsLikeC != null
+      ? `<div class="weather-feels-like">Feels like ${fmtTemp(current.feelsLikeC)}°C${current.feelsLikeType ? ` <span class="weather-feels-like-type">(${esc(current.feelsLikeType)})</span>` : ''}</div>`
+      : '';
+
     const currentHtml = current
       ? `<div class="weather-card weather-current">
            <div class="weather-day-label">${esc(data.location || data.name || '')}</div>
            <div class="weather-temp">${fmtTemp(current.temperatureC)}°C</div>
+           ${feelsLikeHtml}
            <div class="weather-condition">${esc(current.condition)}</div>
            ${(current.wind || current.humidity)
              ? `<div class="weather-details">${esc(current.wind || '')}${current.wind && current.humidity ? ' • ' : ''}${esc(current.humidity || '')}</div>`

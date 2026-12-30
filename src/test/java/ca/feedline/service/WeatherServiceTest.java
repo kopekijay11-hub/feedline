@@ -60,6 +60,8 @@ class WeatherServiceTest {
         assertThat(c).isNotNull();
         assertThat(c.condition()).isEqualTo("Mostly Cloudy");
         assertThat(c.temperatureC()).isEqualTo(-2.8);
+        assertThat(c.feelsLikeC()).isEqualTo(-10.0);
+        assertThat(c.feelsLikeType()).isEqualTo("Wind Chill");
         assertThat(c.observedAt()).contains("Ottawa Macdonald-Cartier Int'l Airport");
         assertThat(c.wind()).contains("NW 31 km/h gust 41 km/h");
         assertThat(c.humidity()).contains("56 %");
@@ -182,6 +184,8 @@ class WeatherServiceTest {
         assertThat(ny.source()).contains("MET Norway");
         assertThat(ny.current()).isNotNull();
         assertThat(ny.current().temperatureC()).isEqualTo(2.0);
+        assertThat(ny.current().feelsLikeC()).isEqualTo(-2.0);
+        assertThat(ny.current().feelsLikeType()).isEqualTo("Wind Chill");
         assertThat(ny.current().condition()).isEqualTo("Sleet");
         assertThat(ny.current().wind()).isEqualTo("NW 13 km/h");
         assertThat(ny.current().humidity()).isEqualTo("85 %");
@@ -224,5 +228,62 @@ class WeatherServiceTest {
         assertThat(service.isValidArea("mars")).isFalse();
         assertThatThrownBy(() -> service.current("mars")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.tier("galaxy")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void ecccWarmHumidexAndMildOmitWhenAbsent() throws Exception {
+        String warmXml = fixture("ottawa-atom-fixture.xml")
+                .replace("Current Conditions: Mostly Cloudy, -2.8°C", "Current Conditions: Sunny, 28.5°C")
+                .replace("<b>Wind Chill:</b> -10<br/>", "<b>Humidex:</b> 34<br/>");
+        String mildXml = fixture("ottawa-atom-fixture.xml")
+                .replace("Current Conditions: Mostly Cloudy, -2.8°C", "Current Conditions: Clear, 14.0°C")
+                .replace("<b>Wind Chill:</b> -10<br/>", "");
+
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(WEATHER_URL), isNull(), isNull()))
+                .thenReturn(ok(warmXml, "W/\"warm\""))
+                .thenReturn(ok(mildXml, "W/\"mild\""));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+
+        service.refresh();
+        WeatherService.WeatherCurrent warm = service.current().current();
+        assertThat(warm.temperatureC()).isEqualTo(28.5);
+        assertThat(warm.feelsLikeC()).isEqualTo(34.0);
+        assertThat(warm.feelsLikeType()).isEqualTo("Humidex");
+
+        // Second refresh with mild conditions omits feels-like honestly
+        when(fetcher.fetch(eq(WEATHER_URL), any(), any())).thenReturn(ok(mildXml, "W/\"mild\""));
+        service.refresh();
+        WeatherService.WeatherCurrent mild = service.current().current();
+        assertThat(mild.temperatureC()).isEqualTo(14.0);
+        assertThat(mild.feelsLikeC()).isNull();
+        assertThat(mild.feelsLikeType()).isNull();
+    }
+
+    @Test
+    void metNorwayWarmHumidexAndMildOmitWhenAbsent() throws Exception {
+        String nyUrl = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=40.7128&lon=-74.0060";
+        String dubaiUrl = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=25.2048&lon=55.2708";
+        String warmJson = fixture("met-no-newyork-fixture.json")
+                .replace("\"air_temperature\": 2.0", "\"air_temperature\": 30.0")
+                .replace("\"relative_humidity\": 85.4", "\"relative_humidity\": 70.0")
+                .replace("\"wind_speed\": 3.5", "\"wind_speed\": 2.0");
+        String mildJson = fixture("met-no-newyork-fixture.json")
+                .replace("\"air_temperature\": 2.0", "\"air_temperature\": 15.0");
+
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(dubaiUrl), isNull(), isNull()))
+                .thenReturn(new FeedFetchResult(200, warmJson, dubaiUrl));
+        when(fetcher.fetch(eq(nyUrl), isNull(), isNull()))
+                .thenReturn(new FeedFetchResult(200, mildJson, nyUrl));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+
+        WeatherService.WeatherCurrent dubai = service.current("dubai").current();
+        assertThat(dubai.feelsLikeC()).isEqualTo(41.0);
+        assertThat(dubai.feelsLikeType()).isEqualTo("Humidex");
+
+        WeatherService.WeatherCurrent nyMild = service.current("newyork").current();
+        assertThat(nyMild.feelsLikeC()).isNull();
+        assertThat(nyMild.feelsLikeType()).isNull();
     }
 }

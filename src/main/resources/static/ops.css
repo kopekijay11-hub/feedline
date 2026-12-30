@@ -469,6 +469,8 @@ body.alerts-muted #view-ops-btn { border-color: var(--line); color: var(--text);
   justify-content: center;
 }
 .weather-temp { font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: -0.4px; }
+.weather-feels-like { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.25; }
+.weather-feels-like-type { font-size: 11px; font-weight: 500; color: var(--muted); }
 .weather-condition { font-size: 12px; font-weight: 600; line-height: 1.25; }
 .weather-details { font-size: 11px; color: var(--muted); line-height: 1.25; }
 .weather-day-label { font-size: 11px; font-weight: 700; letter-spacing: 0.2px; text-transform: uppercase; color: var(--muted); }

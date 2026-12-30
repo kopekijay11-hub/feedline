@@ -42,7 +42,7 @@ class WeatherControllerTest {
                 "Environment and Climate Change Canada — Ottawa (weather.gc.ca public feed)",
                 "Ottawa", false, "Wed Dec 30, 2026, 1:00 AM EST",
                 "2026-12-30T06:00:00Z", null,
-                new WeatherService.WeatherCurrent("Mostly Cloudy", -2.8,
+                new WeatherService.WeatherCurrent("Mostly Cloudy", -2.8, -10.0, "Wind Chill",
                         "Ottawa Macdonald-Cartier Int'l Airport 1:00 AM EST Wednesday 30 December 2026",
                         "NW 31 km/h gust 41 km/h", "56 %"),
                 new WeatherService.WeatherDay("Wednesday", -1, -9,
@@ -58,6 +58,8 @@ class WeatherControllerTest {
                 .andExpect(jsonPath("$.updatedAt").value("Wed Dec 30, 2026, 1:00 AM EST"))
                 .andExpect(jsonPath("$.current.condition").value("Mostly Cloudy"))
                 .andExpect(jsonPath("$.current.temperatureC").value(-2.8))
+                .andExpect(jsonPath("$.current.feelsLikeC").value(-10.0))
+                .andExpect(jsonPath("$.current.feelsLikeType").value("Wind Chill"))
                 .andExpect(jsonPath("$.today.day").value("Wednesday"))
                 .andExpect(jsonPath("$.today.highC").value(-1))
                 .andExpect(jsonPath("$.dayCount").value(2));

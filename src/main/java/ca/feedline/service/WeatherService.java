@@ -68,6 +68,8 @@ public class WeatherService {
     private static final Pattern OBSERVED_AT = Pattern.compile("Observed at:</b>\\s*([^<]+)");
     private static final Pattern WIND = Pattern.compile("<b>Wind:</b>\\s*([^<]+)");
     private static final Pattern HUMIDITY = Pattern.compile("<b>Humidity:</b>\\s*([^<]+)");
+    private static final Pattern WIND_CHILL = Pattern.compile("<b>Wind Chill:</b>\\s*(-?\\d+(?:\\.\\d+)?)");
+    private static final Pattern HUMIDEX = Pattern.compile("<b>Humidex:</b>\\s*(-?\\d+(?:\\.\\d+)?)");
     private static final Pattern DAY_TITLE = Pattern.compile("^([A-Z][a-z]+)(?: night)?:\\s*(.*)$");
     private static final Pattern HIGH_MINUS = Pattern.compile("\\bHigh\\s+minus\\s+(-?\\d+(?:\\.\\d+)?)\\b");
     private static final Pattern HIGH_PLAIN = Pattern.compile("\\bHigh\\s+(-?\\d+(?:\\.\\d+)?)\\b");
@@ -414,7 +416,9 @@ public class WeatherService {
         String wind = formatMetWind(details);
         String humidity = details.has("relative_humidity")
                 ? Math.round(details.path("relative_humidity").asDouble()) + " %" : null;
-        WeatherCurrent current = new WeatherCurrent(condition, temp, observedAt, wind, humidity);
+        FeelsLike feelsLike = computeFeelsLike(temp, details);
+        WeatherCurrent current = new WeatherCurrent(
+                condition, temp, feelsLike.valueC(), feelsLike.type(), observedAt, wind, humidity);
 
         Map<LocalDate, DayBucket> byDate = new LinkedHashMap<>();
         for (JsonNode item : series) {
@@ -533,7 +537,58 @@ public class WeatherService {
         String observed = summary == null ? null : firstMatch(OBSERVED_AT, summary);
         String wind = summary == null ? null : firstMatch(WIND, summary);
         String humidity = summary == null ? null : firstMatch(HUMIDITY, summary);
-        return new WeatherCurrent(condition, temp, observed, wind, humidity);
+        FeelsLike feelsLike = parseEcccFeelsLike(summary);
+        return new WeatherCurrent(
+                condition, temp, feelsLike.valueC(), feelsLike.type(), observed, wind, humidity);
+    }
+
+    private FeelsLike parseEcccFeelsLike(String summary) {
+        if (summary == null) {
+            return FeelsLike.NONE;
+        }
+        String wc = firstMatch(WIND_CHILL, summary);
+        if (wc != null) {
+            return new FeelsLike(Double.valueOf(wc), "Wind Chill");
+        }
+        String hx = firstMatch(HUMIDEX, summary);
+        if (hx != null) {
+            return new FeelsLike(Double.valueOf(hx), "Humidex");
+        }
+        return FeelsLike.NONE;
+    }
+
+    /**
+     * Compute feels-like temperature for sources without an explicit apparent
+     * temperature field (MET Norway) using Environment Canada's standard Wind
+     * Chill (T <= 10 C, wind > 4.8 km/h) and Humidex (T >= 20 C, humidex >= 25)
+     * formulas. Returns absent when inputs are missing or conditions are mild.
+     */
+    private static FeelsLike computeFeelsLike(double tempC, JsonNode details) {
+        if (tempC <= 10.0 && details.has("wind_speed")) {
+            double windMs = details.path("wind_speed").asDouble(Double.NaN);
+            double windKmh = windMs * 3.6;
+            if (Double.isFinite(windKmh) && windKmh > 4.8) {
+                double vPow = Math.pow(windKmh, 0.16);
+                double wc = 13.12 + 0.6215 * tempC - 11.37 * vPow + 0.3965 * tempC * vPow;
+                return new FeelsLike((double) Math.round(wc), "Wind Chill");
+            }
+        } else if (tempC >= 20.0 && details.has("relative_humidity")) {
+            double rh = details.path("relative_humidity").asDouble(Double.NaN);
+            if (Double.isFinite(rh) && rh > 0.0 && rh <= 100.0) {
+                double gamma = Math.log(rh / 100.0) + (17.625 * tempC) / (243.04 + tempC);
+                double dewPointC = (243.04 * gamma) / (17.625 - gamma);
+                double e = 6.11 * Math.exp(5417.7530 * ((1.0 / 273.16) - (1.0 / (273.15 + dewPointC))));
+                double hx = tempC + 0.5555 * (e - 10.0);
+                if (hx >= 25.0 && hx > tempC) {
+                    return new FeelsLike((double) Math.round(hx), "Humidex");
+                }
+            }
+        }
+        return FeelsLike.NONE;
+    }
+
+    private record FeelsLike(Double valueC, String type) {
+        private static final FeelsLike NONE = new FeelsLike(null, null);
     }
 
     private String firstMatch(Pattern pattern, String text) {
@@ -698,10 +753,16 @@ public class WeatherService {
     public record WeatherCurrent(
             String condition,
             double temperatureC,
+            Double feelsLikeC,
+            String feelsLikeType,
             String observedAt,
             String wind,
             String humidity
     ) {
+        public WeatherCurrent(String condition, double temperatureC, String observedAt,
+                              String wind, String humidity) {
+            this(condition, temperatureC, null, null, observedAt, wind, humidity);
+        }
     }
 
     /**
