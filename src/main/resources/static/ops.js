@@ -1762,32 +1762,7 @@
     });
   }
 
-  function renderRadarHtml(radar) {
-    if (!radar) return '';
-    if (!radar.available) {
-      return `<div class="weather-radar-card">
-        <div class="weather-radar-head">
-          <div class="weather-day-label">Radar — ${esc(radar.location || '')}</div>
-          <span class="weather-radar-ts">Radar unavailable</span>
-        </div>
-        <div class="empty">${esc(radar.error || 'Radar frame unavailable.')}</div>
-        <div class="weather-attribution">${esc(radar.attribution || '')}</div>
-      </div>`;
-    }
-    const tsLabel = radar.timestampTor ? `radar as of ${esc(radar.timestampTor)}` : 'radar time unknown';
-    const staleTag = radar.stale ? ' (stale)' : '';
-    const imgSrc = `${esc(radar.imageUrl)}&t=${encodeURIComponent(radar.timestampIso || '')}`;
-    return `<div class="weather-radar-card">
-      <div class="weather-radar-head">
-        <div class="weather-day-label">Radar — ${esc(radar.location || '')} (${esc(radar.station || '')})</div>
-        <span class="weather-radar-ts">${tsLabel}${staleTag}</span>
-      </div>
-      <img class="weather-radar-img" src="${imgSrc}" alt="ECCC radar for ${esc(radar.location || '')}" loading="lazy">
-      <div class="weather-attribution">${esc(radar.attribution || '')}</div>
-    </div>`;
-  }
-
-  function renderForecastDetailHtml(data, radar) {
+  function renderForecastDetailHtml(data) {
     const alerts = Array.isArray(data.alerts) ? data.alerts : [];
     const days = Array.isArray(data.nextDays) ? data.nextDays : [];
     const current = data.current && typeof data.current === 'object' ? data.current : null;
@@ -1837,10 +1812,10 @@
         }).join('')}</div>`
       : '';
 
-    return alertsHtml + currentHtml + todayHtml + daysHtml + renderRadarHtml(radar);
+    return alertsHtml + currentHtml + todayHtml + daysHtml;
   }
 
-  function renderWeather(data, radar) {
+  function renderWeather(data) {
     const switcherHtml = `<div class="weather-area-bar" role="group" aria-label="Local area">${
       LOCAL_AREAS.map(a => {
         const active = a.id === state.weatherLocalArea ? ' active' : '';
@@ -1848,7 +1823,7 @@
       }).join('')
     }</div>`;
 
-    ui.weatherBody.innerHTML = switcherHtml + renderForecastDetailHtml(data, radar);
+    ui.weatherBody.innerHTML = switcherHtml + renderForecastDetailHtml(data);
     ui.weatherBody.querySelectorAll('.weather-area-btn[data-local-area]').forEach(btn => {
       btn.addEventListener('click', () => {
         const area = btn.dataset.localArea;
@@ -1867,7 +1842,7 @@
     ui.weatherUpdated.textContent = data.updatedAt ? `Updated ${data.updatedAt}` : 'Not updated';
   }
 
-  function renderWeatherTier(tierData, selectedRadar) {
+  function renderWeatherTier(tierData) {
     const tier = tierData.tier;
     const areas = Array.isArray(tierData.areas) ? tierData.areas : [];
     const selectedId = state.weatherSelectedCity[tier] || (areas[0] && areas[0].id);
@@ -1902,24 +1877,18 @@
           today: selected.today,
           nextDays: selected.nextDays,
           alerts: selected.alerts,
-        }, tier === 'national' ? selectedRadar : null)
+        })
       : '<div class="empty">No cities available.</div>';
 
-    const scopeHtml = `<div class="weather-attribution">${esc(tierData.attribution || '')}${
-      tier === 'world' && tierData.radarScope ? ` • ${esc(tierData.radarScope)}` : ''
-    }</div>`;
+    const scopeHtml = `<div class="weather-attribution">${esc(tierData.attribution || '')}</div>`;
 
     ui.weatherBody.innerHTML = gridHtml + detailHtml + scopeHtml;
     ui.weatherBody.querySelectorAll('.weather-city-card[data-city-id]').forEach(btn => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const cityId = btn.dataset.cityId;
         if (!cityId) return;
         state.weatherSelectedCity[tier] = cityId;
-        let radar = null;
-        if (tier === 'national') {
-          try { radar = await fetchJson(`/api/v1/weather/radar?area=${encodeURIComponent(cityId)}`); } catch (_) {}
-        }
-        renderWeatherTier(tierData, radar);
+        renderWeatherTier(tierData);
       });
     });
 
@@ -1942,13 +1911,10 @@
     try {
       if (state.weatherTab === 'local') {
         const area = state.weatherLocalArea || 'ottawa';
-        const [data, radar] = await Promise.all([
-          area === 'ottawa'
-            ? fetchJson('/api/v1/weather')
-            : fetchJson(`/api/v1/weather?area=${encodeURIComponent(area)}`),
-          fetchJson(`/api/v1/weather/radar?area=${encodeURIComponent(area)}`).catch(() => null),
-        ]);
-        renderWeather(data, radar);
+        const data = area === 'ottawa'
+          ? await fetchJson('/api/v1/weather')
+          : await fetchJson(`/api/v1/weather?area=${encodeURIComponent(area)}`);
+        renderWeather(data);
         state.panel.weather.lastUpdated = new Date();
         state.panel.weather.hasData = true;
         if (data.stale) {
@@ -1960,13 +1926,7 @@
         const tier = state.weatherTab;
         const tierData = await fetchJson(`/api/v1/weather/tier?tier=${encodeURIComponent(tier)}`);
         state.weatherTierCache[tier] = tierData;
-        const selectedId = state.weatherSelectedCity[tier]
-          || (tierData.areas && tierData.areas[0] && tierData.areas[0].id);
-        let radar = null;
-        if (tier === 'national' && selectedId) {
-          radar = await fetchJson(`/api/v1/weather/radar?area=${encodeURIComponent(selectedId)}`).catch(() => null);
-        }
-        const anyStale = renderWeatherTier(tierData, radar);
+        const anyStale = renderWeatherTier(tierData);
         state.panel.weather.lastUpdated = new Date();
         state.panel.weather.hasData = true;
         setPanelState('weather', anyStale ? 'stale' : 'ready', anyStale ? 'Partial / stale' : 'Ready');

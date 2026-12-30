@@ -523,30 +523,4 @@ body.alerts-muted #view-ops-btn { border-color: var(--line); color: var(--text);
   padding: 1px 6px;
   white-space: nowrap;
 }
-.weather-radar-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 12px;
-  background: var(--bg-panel-2);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.weather-radar-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.weather-radar-ts { font-size: 12.5px; color: var(--muted); font-weight: 600; }
-.weather-radar-img {
-  display: block;
-  width: 100%;
-  max-width: 480px;
-  height: auto;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: #0b1118;
-}
 .weather-attribution { font-size: 11.5px; color: var(--muted); }

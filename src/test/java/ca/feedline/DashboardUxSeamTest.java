@@ -101,23 +101,24 @@ class DashboardUxSeamTest {
     }
 
     @Test
-    void weatherPanelHasLocalNationalWorldTabsLocalStorageAndRadarSeam() throws Exception {
+    void weatherPanelHasLocalNationalWorldTabsAndLocalStorageWithoutRadar() throws Exception {
         String html = html();
         assertThat(html).contains("data-weather-tab=\"local\"");
         assertThat(html).contains("data-weather-tab=\"national\"");
         assertThat(html).contains("data-weather-tab=\"world\"");
+        assertThat(html).doesNotContain("radar");
 
         String js = js();
         assertThat(js).contains("feedline.weather.tab");
         assertThat(js).contains("feedline.weather.localArea");
         assertThat(js).contains("/api/v1/weather/tier?tier=");
-        assertThat(js).contains("/api/v1/weather/radar?area=");
-        assertThat(js).contains("radar as of ");
+        assertThat(js).doesNotContain("/api/v1/weather/radar");
+        assertThat(js).doesNotContain("weather-radar");
 
         String css = css();
         assertThat(css).contains(".weather-tabs");
         assertThat(css).contains(".weather-grid");
-        assertThat(css).contains(".weather-radar-img");
+        assertThat(css).doesNotContain(".weather-radar");
     }
 
     @Test

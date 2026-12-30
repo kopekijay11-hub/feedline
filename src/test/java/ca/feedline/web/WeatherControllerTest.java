@@ -89,7 +89,7 @@ class WeatherControllerTest {
     void tierEndpointReturns200ForValidTierAnd400ForUnknown() throws Exception {
         when(weather.isValidTier("national")).thenReturn(true);
         when(weather.tier("national")).thenReturn(new WeatherService.TierWeatherResponse(
-                "national", "Environment and Climate Change Canada", "Radar attribution",
+                "national", "Environment and Climate Change Canada",
                 java.util.List.of()));
 
         mockMvc.perform(get("/api/v1/weather/tier").param("tier", "national"))
@@ -99,42 +99,5 @@ class WeatherControllerTest {
         when(weather.isValidTier("galaxy")).thenReturn(false);
         mockMvc.perform(get("/api/v1/weather/tier").param("tier", "galaxy"))
                 .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void radarEndpointReturnsMetadataAndRejectsWorldOrUnknownWith400() throws Exception {
-        when(weather.isValidArea("ottawa")).thenReturn(true);
-        when(weather.hasRadar("ottawa")).thenReturn(true);
-        when(weather.radar("ottawa")).thenReturn(new WeatherService.RadarResponse(
-                "ottawa", "Ottawa", "CASFT", true, false, "02:18",
-                "2026-12-30T07:18:00Z", "/api/v1/weather/radar/image?area=ottawa",
-                "Radar: Environment and Climate Change Canada", null));
-
-        mockMvc.perform(get("/api/v1/weather/radar").param("area", "ottawa"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.available").value(true))
-                .andExpect(jsonPath("$.timestampTor").value("02:18"))
-                .andExpect(jsonPath("$.station").value("CASFT"));
-
-        when(weather.isValidArea("newyork")).thenReturn(true);
-        when(weather.hasRadar("newyork")).thenReturn(false);
-        mockMvc.perform(get("/api/v1/weather/radar").param("area", "newyork"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void radarImageEndpointServesGifAnd503WhenUnavailable() throws Exception {
-        byte[] gif = new byte[]{0x47, 0x49, 0x46, 0x38, 0x39, 0x61};
-        when(weather.isValidArea("ottawa")).thenReturn(true);
-        when(weather.hasRadar("ottawa")).thenReturn(true);
-        when(weather.radarImage("ottawa")).thenReturn(new WeatherService.RadarImage(
-                gif, "image/gif", java.time.Instant.parse("2026-12-30T07:18:00Z")));
-
-        mockMvc.perform(get("/api/v1/weather/radar/image").param("area", "ottawa"))
-                .andExpect(status().isOk());
-
-        when(weather.radarImage("ottawa")).thenReturn(null);
-        mockMvc.perform(get("/api/v1/weather/radar/image").param("area", "ottawa"))
-                .andExpect(status().isServiceUnavailable());
     }
 }

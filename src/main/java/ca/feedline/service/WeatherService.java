@@ -35,15 +35,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Server-side cache for Local, National, and World weather plus ECCC radar.
+ * Server-side cache for Local, National, and World weather.
  *
  * <p>Local and National Canadian areas use Environment and Climate Change Canada
  * (ECCC) public coordinate Atom feeds ({@code weather.gc.ca/rss/weather/}).
  * World cities use MET Norway Locationforecast 2.0 ({@code api.met.no}, CC BY 4.0).
- * Radar imagery uses ECCC MSC Datamart ({@code dd.weather.gc.ca/today/radar/CAPPI/GIF/},
- * Open Government Licence – Canada). All sources are no-key, robots.txt-permitted,
- * and fetched via {@link FeedFetcher}. On fetch or parse failure the last good
- * payload is retained and marked stale; nothing is ever fabricated.
+ * All sources are no-key, robots.txt-permitted, and fetched via {@link FeedFetcher}.
+ * On fetch or parse failure the last good payload is retained and marked stale;
+ * nothing is ever fabricated.
  */
 @Service
 public class WeatherService {
@@ -58,21 +57,11 @@ public class WeatherService {
             "Environment and Climate Change Canada (weather.gc.ca)";
     private static final String MET_NO_ATTRIBUTION =
             "Weather data from MET Norway (CC BY 4.0)";
-    private static final String RADAR_ATTRIBUTION =
-            "Radar: Environment and Climate Change Canada (Open Government Licence – Canada)";
-    private static final String RADAR_BASE_URL =
-            "https://dd.weather.gc.ca/today/radar/CAPPI/GIF/";
-    private static final Duration RADAR_TTL = Duration.ofMinutes(5);
-    private static final Duration RADAR_STALE_AFTER = Duration.ofMinutes(20);
 
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final Locale CANADA_EN = Locale.CANADA;
     private static final DateTimeFormatter TORONTO_TS =
             DateTimeFormatter.ofPattern("EEE MMM d, yyyy, h:mm a z", CANADA_EN).withZone(TORONTO);
-    private static final DateTimeFormatter TORONTO_HHMM =
-            DateTimeFormatter.ofPattern("HH:mm", CANADA_EN).withZone(TORONTO);
-    private static final DateTimeFormatter RADAR_FILE_TS =
-            DateTimeFormatter.ofPattern("yyyyMMddHHmm", Locale.ROOT);
 
     private static final Pattern CURRENT_TITLE =
             Pattern.compile("^Current Conditions:\\s*(.+?),\\s*(-?\\d+(?:\\.\\d+)?)\\s*°C\\s*$");
@@ -98,7 +87,6 @@ public class WeatherService {
     private final Clock clock;
     private final Map<String, WeatherArea> areas;
     private final ConcurrentHashMap<String, AreaCache> areaCaches = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, RadarCache> radarCaches = new ConcurrentHashMap<>();
 
     /* Ottawa's last successful contact timestamp (also supports legacy test inspection). */
     private volatile Instant lastContactedAt;
@@ -119,57 +107,57 @@ public class WeatherService {
         Map<String, WeatherArea> map = new LinkedHashMap<>();
         String ottawaUrl = config.getWeather().getSourceUrl();
         // Local (Ottawa + verified ECCC coordinate feeds in the Capital/Eastern ON region)
-        addArea(map, "ottawa", "Ottawa", "ON", TIER_LOCAL, ottawaUrl, "CASFT", "America/Toronto");
+        addArea(map, "ottawa", "Ottawa", "ON", TIER_LOCAL, ottawaUrl, "America/Toronto");
         addArea(map, "gatineau", "Gatineau", "QC", TIER_LOCAL,
-                "https://weather.gc.ca/rss/weather/45.5_-75.7_e.xml", "CASFT", "America/Toronto");
+                "https://weather.gc.ca/rss/weather/45.5_-75.7_e.xml", "America/Toronto");
         addArea(map, "kingston", "Kingston", "ON", TIER_LOCAL,
-                "https://weather.gc.ca/rss/weather/44.2_-76.5_e.xml", "CASFT", "America/Toronto");
+                "https://weather.gc.ca/rss/weather/44.2_-76.5_e.xml", "America/Toronto");
         addArea(map, "cornwall", "Cornwall", "ON", TIER_LOCAL,
-                "https://weather.gc.ca/rss/weather/45.0_-74.7_e.xml", "CASFT", "America/Toronto");
+                "https://weather.gc.ca/rss/weather/45.0_-74.7_e.xml", "America/Toronto");
 
-        // National (major Canadian cities, verified ECCC coordinate feeds + ECCC radar stations)
+        // National (major Canadian cities, verified ECCC coordinate feeds)
         addArea(map, "toronto", "Toronto", "ON", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/43.7_-79.4_e.xml", "CASKR", "America/Toronto");
+                "https://weather.gc.ca/rss/weather/43.7_-79.4_e.xml", "America/Toronto");
         addArea(map, "montreal", "Montreal", "QC", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/45.5_-73.6_e.xml", "CASBV", "America/Toronto");
+                "https://weather.gc.ca/rss/weather/45.5_-73.6_e.xml", "America/Toronto");
         addArea(map, "vancouver", "Vancouver", "BC", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/49.3_-123.1_e.xml", "CASAG", "America/Vancouver");
+                "https://weather.gc.ca/rss/weather/49.3_-123.1_e.xml", "America/Vancouver");
         addArea(map, "calgary", "Calgary", "AB", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/51.0_-114.1_e.xml", "CASSM", "America/Edmonton");
+                "https://weather.gc.ca/rss/weather/51.0_-114.1_e.xml", "America/Edmonton");
         addArea(map, "edmonton", "Edmonton", "AB", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/53.5_-113.5_e.xml", "CASCV", "America/Edmonton");
+                "https://weather.gc.ca/rss/weather/53.5_-113.5_e.xml", "America/Edmonton");
         addArea(map, "winnipeg", "Winnipeg", "MB", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/49.9_-97.1_e.xml", "CASWL", "America/Winnipeg");
+                "https://weather.gc.ca/rss/weather/49.9_-97.1_e.xml", "America/Winnipeg");
         addArea(map, "halifax", "Halifax", "NS", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/44.6_-63.6_e.xml", "CASGO", "America/Halifax");
+                "https://weather.gc.ca/rss/weather/44.6_-63.6_e.xml", "America/Halifax");
         addArea(map, "stjohns", "St. John's", "NL", TIER_NATIONAL,
-                "https://weather.gc.ca/rss/weather/47.6_-52.7_e.xml", "CASHR", "America/St_Johns");
+                "https://weather.gc.ca/rss/weather/47.6_-52.7_e.xml", "America/St_Johns");
 
         // World (MET Norway Locationforecast 2.0 compact, <= 4 decimals, no key, robots.txt allowed)
         addArea(map, "newyork", "New York", "US", TIER_WORLD,
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=40.7128&lon=-74.0060",
-                null, "America/New_York");
+                "America/New_York");
         addArea(map, "london", "London", "UK", TIER_WORLD,
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=51.5074&lon=-0.1278",
-                null, "Europe/London");
+                "Europe/London");
         addArea(map, "paris", "Paris", "FR", TIER_WORLD,
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=48.8566&lon=2.3522",
-                null, "Europe/Paris");
+                "Europe/Paris");
         addArea(map, "tokyo", "Tokyo", "JP", TIER_WORLD,
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=35.6762&lon=139.6503",
-                null, "Asia/Tokyo");
+                "Asia/Tokyo");
         addArea(map, "sydney", "Sydney", "AU", TIER_WORLD,
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-33.8688&lon=151.2093",
-                null, "Australia/Sydney");
+                "Australia/Sydney");
         addArea(map, "dubai", "Dubai", "AE", TIER_WORLD,
                 "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=25.2048&lon=55.2708",
-                null, "Asia/Dubai");
+                "Asia/Dubai");
         return Map.copyOf(map);
     }
 
     private static void addArea(Map<String, WeatherArea> map, String id, String name, String region,
-                                String tier, String sourceUrl, String radarStation, String zoneId) {
-        map.put(id, new WeatherArea(id, name, region, tier, sourceUrl, radarStation, zoneId));
+                                String tier, String sourceUrl, String zoneId) {
+        map.put(id, new WeatherArea(id, name, region, tier, sourceUrl, zoneId));
     }
 
     /**
@@ -184,14 +172,6 @@ public class WeatherService {
      */
     public boolean isValidTier(String tier) {
         return TIER_LOCAL.equals(tier) || TIER_NATIONAL.equals(tier) || TIER_WORLD.equals(tier);
-    }
-
-    /**
-     * Return whether {@code areaId} is a Canadian area with ECCC radar coverage.
-     */
-    public boolean hasRadar(String areaId) {
-        WeatherArea area = areaId == null ? null : areas.get(areaId);
-        return area != null && area.radarStation() != null;
     }
 
     /**
@@ -313,7 +293,6 @@ public class WeatherService {
                     area.name(),
                     area.region(),
                     area.tier(),
-                    area.radarStation(),
                     resp.source(),
                     Boolean.TRUE.equals(resp.stale()),
                     resp.updatedAt(),
@@ -325,125 +304,7 @@ public class WeatherService {
                     resp.alerts().size()));
         }
         String attribution = TIER_WORLD.equals(tier) ? MET_NO_ATTRIBUTION : ECCC_ATTRIBUTION;
-        String radarScope = TIER_WORLD.equals(tier)
-                ? "Radar coverage: ECCC radar covers Local and National (Canadian) areas; world radar is not shown."
-                : RADAR_ATTRIBUTION;
-        return new TierWeatherResponse(tier, attribution, radarScope, items);
-    }
-
-    /**
-     * Return latest radar metadata for a Canadian area, refreshing if missing or
-     * older than {@link #RADAR_TTL}.
-     */
-    public RadarResponse radar(String areaId) {
-        WeatherArea area = areas.get(areaId);
-        if (area == null || area.radarStation() == null) {
-            throw new IllegalArgumentException("No radar for area: " + areaId);
-        }
-        RadarCache cache = ensureRadar(area.radarStation());
-        return toRadarResponse(area, cache);
-    }
-
-    /**
-     * Return cached radar GIF bytes for a Canadian area, refreshing if missing.
-     */
-    public RadarImage radarImage(String areaId) {
-        WeatherArea area = areas.get(areaId);
-        if (area == null || area.radarStation() == null) {
-            throw new IllegalArgumentException("No radar for area: " + areaId);
-        }
-        RadarCache cache = ensureRadar(area.radarStation());
-        return cache.image;
-    }
-
-    /**
-     * Refresh radar for a specific ECCC station (e.g. {@code CASFT}).
-     */
-    public void refreshRadarStation(String station) {
-        RadarCache cache = radarCaches.computeIfAbsent(station, k -> new RadarCache());
-        synchronized (cache) {
-            try {
-                String dirUrl = RADAR_BASE_URL + station + "/";
-                FeedFetchResult dirResult = fetcher.fetch(dirUrl, null, null);
-                if (dirResult == null || !dirResult.ok() || dirResult.content() == null) {
-                    int code = dirResult == null ? 0 : dirResult.httpCode();
-                    throw new IllegalStateException("radar index HTTP " + code + " for " + dirUrl);
-                }
-                RadarFile latest = findLatestRadarFile(dirResult.content(), station);
-                if (latest == null) {
-                    throw new IllegalStateException("no radar frames listed for " + station);
-                }
-                if (latest.filename().equals(cache.filename) && cache.image != null) {
-                    cache.lastFetchedAt = clock.instant();
-                    cache.lastError = null;
-                    return;
-                }
-                FeedFetcher.BinaryFetchResult imgResult = fetcher.fetchBytes(dirUrl + latest.filename());
-                if (!imgResult.ok()) {
-                    throw new IllegalStateException("radar GIF HTTP " + imgResult.httpCode()
-                            + " for " + latest.filename());
-                }
-                String contentType = imgResult.contentType() == null ? "image/gif" : imgResult.contentType();
-                cache.filename = latest.filename();
-                cache.frameTimestamp = latest.timestamp();
-                cache.image = new RadarImage(imgResult.content(), contentType, latest.timestamp());
-                cache.lastFetchedAt = clock.instant();
-                cache.lastError = null;
-                log.info("Radar {} refreshed ({})", station, latest.filename());
-            } catch (Exception e) {
-                log.warn("Radar {} refresh failed: {}", station, e.getMessage());
-                cache.lastError = e.getMessage();
-            }
-        }
-    }
-
-    private RadarCache ensureRadar(String station) {
-        RadarCache cache = radarCaches.computeIfAbsent(station, k -> new RadarCache());
-        Instant now = clock.instant();
-        if (cache.lastFetchedAt == null
-                || Duration.between(cache.lastFetchedAt, now).compareTo(RADAR_TTL) > 0) {
-            refreshRadarStation(station);
-        }
-        return cache;
-    }
-
-    private RadarResponse toRadarResponse(WeatherArea area, RadarCache cache) {
-        Instant now = clock.instant();
-        boolean available = cache.image != null && cache.frameTimestamp != null;
-        boolean stale = !available || Duration.between(cache.frameTimestamp, now).compareTo(RADAR_STALE_AFTER) > 0;
-        String tsTor = cache.frameTimestamp == null ? null : TORONTO_HHMM.format(cache.frameTimestamp);
-        String tsIso = cache.frameTimestamp == null ? null : cache.frameTimestamp.toString();
-        String imgUrl = available ? "/api/v1/weather/radar/image?area=" + area.id() : null;
-        return new RadarResponse(
-                area.id(),
-                area.name(),
-                area.radarStation(),
-                available,
-                stale,
-                tsTor,
-                tsIso,
-                imgUrl,
-                RADAR_ATTRIBUTION,
-                cache.lastError);
-    }
-
-    static RadarFile findLatestRadarFile(String html, String station) {
-        Pattern p = Pattern.compile("([0-9]{12})_" + Pattern.quote(station) + "_CAPPI_1\\.5_RAIN\\.gif");
-        Matcher m = p.matcher(html);
-        String bestTs = null;
-        String bestFile = null;
-        while (m.find()) {
-            String ts = m.group(1);
-            if (bestTs == null || ts.compareTo(bestTs) > 0) {
-                bestTs = ts;
-                bestFile = m.group(0);
-            }
-        }
-        if (bestFile == null) {
-            return null;
-        }
-        Instant instant = LocalDateTime.parse(bestTs, RADAR_FILE_TS).toInstant(ZoneOffset.UTC);
-        return new RadarFile(bestFile, instant);
+        return new TierWeatherResponse(tier, attribution, items);
     }
 
     private WeatherResponse buildResponse(WeatherArea area, AreaCache cache) {
@@ -797,14 +658,6 @@ public class WeatherService {
         volatile String lastError;
     }
 
-    private static final class RadarCache {
-        volatile String filename;
-        volatile Instant frameTimestamp;
-        volatile RadarImage image;
-        volatile Instant lastFetchedAt;
-        volatile String lastError;
-    }
-
     private static final class DayBucket {
         double minTemp = Double.POSITIVE_INFINITY;
         double maxTemp = Double.NEGATIVE_INFINITY;
@@ -826,9 +679,6 @@ public class WeatherService {
         }
     }
 
-    record RadarFile(String filename, Instant timestamp) {
-    }
-
     /**
      * Allowlisted weather area/city definition.
      */
@@ -838,7 +688,6 @@ public class WeatherService {
             String region,
             String tier,
             String sourceUrl,
-            String radarStation,
             String zoneId
     ) {
     }
@@ -914,7 +763,6 @@ public class WeatherService {
             String name,
             String region,
             String tier,
-            String radarStation,
             String source,
             boolean stale,
             String updatedAt,
@@ -939,42 +787,10 @@ public class WeatherService {
     public record TierWeatherResponse(
             String tier,
             String attribution,
-            String radarScope,
             List<AreaSummary> areas
     ) {
         public TierWeatherResponse {
             areas = areas == null ? List.of() : List.copyOf(areas);
-        }
-    }
-
-    /**
-     * Response written to {@code GET /api/v1/weather/radar}.
-     */
-    public record RadarResponse(
-            String area,
-            String location,
-            String station,
-            boolean available,
-            boolean stale,
-            String timestampTor,
-            String timestampIso,
-            String imageUrl,
-            String attribution,
-            String error
-    ) {
-    }
-
-    /**
-     * Cached radar GIF payload.
-     */
-    public record RadarImage(byte[] bytes, String contentType, Instant timestamp) {
-        public RadarImage {
-            bytes = bytes == null ? null : bytes.clone();
-        }
-
-        @Override
-        public byte[] bytes() {
-            return bytes == null ? null : bytes.clone();
         }
     }
 }

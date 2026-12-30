@@ -217,47 +217,12 @@ class WeatherServiceTest {
     }
 
     @Test
-    void radarParsesLatestFrameTimestampInTorontoAndUnavailableHonestly() throws Exception {
-        String dirUrl = "https://dd.weather.gc.ca/today/radar/CAPPI/GIF/CASFT/";
-        String gifUrl = dirUrl + "202612300718_CASFT_CAPPI_1.5_RAIN.gif";
-        byte[] gifBytes = new byte[]{0x47, 0x49, 0x46, 0x38, 0x39, 0x61};
-
-        FeedFetcher fetcher = mock(FeedFetcher.class);
-        when(fetcher.fetch(eq(dirUrl), isNull(), isNull())).thenReturn(
-                new FeedFetchResult(200, fixture("eccc-radar-index-fixture.html"), dirUrl));
-        when(fetcher.fetchBytes(eq(gifUrl))).thenReturn(
-                new FeedFetcher.BinaryFetchResult(200, gifBytes, gifUrl, "image/gif"));
-
-        // 07:18 UTC == 02:18 EST (America/Toronto)
-        WeatherService service = serviceWith(fetcher, Clock.fixed(Instant.parse("2026-12-30T07:20:00Z"), ZoneOffset.UTC));
-        WeatherService.RadarResponse r = service.radar("ottawa");
-        assertThat(r.available()).isTrue();
-        assertThat(r.stale()).isFalse();
-        assertThat(r.station()).isEqualTo("CASFT");
-        assertThat(r.timestampTor()).isEqualTo("02:18");
-        assertThat(r.imageUrl()).isEqualTo("/api/v1/weather/radar/image?area=ottawa");
-        assertThat(service.radarImage("ottawa").bytes()).isEqualTo(gifBytes);
-
-        // Unavailable radar reports honestly
-        FeedFetcher failingFetcher = mock(FeedFetcher.class);
-        when(failingFetcher.fetch(anyString(), isNull(), isNull())).thenReturn(
-                new FeedFetchResult(503, null, dirUrl));
-        WeatherService failingService = serviceWith(failingFetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
-        WeatherService.RadarResponse unavailable = failingService.radar("ottawa");
-        assertThat(unavailable.available()).isFalse();
-        assertThat(unavailable.error()).contains("503");
-        assertThat(failingService.radarImage("ottawa")).isNull();
-    }
-
-    @Test
     void unknownAreaOrTierThrowsIllegalArgument() {
         FeedFetcher fetcher = mock(FeedFetcher.class);
         WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
         assertThat(service.isValidArea("ottawa")).isTrue();
         assertThat(service.isValidArea("mars")).isFalse();
-        assertThat(service.hasRadar("newyork")).isFalse();
         assertThatThrownBy(() -> service.current("mars")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.tier("galaxy")).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.radar("newyork")).isInstanceOf(IllegalArgumentException.class);
     }
 }
