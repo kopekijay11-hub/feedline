@@ -365,4 +365,28 @@ class OpsDashboardSeamTest {
         assertThat(loadClusters).as("loadClusters follows sports helpers").isGreaterThan(loadSports);
         assertThat(js.substring(loadJobs, leagueOfSource)).doesNotContain("async function loadSports");
     }
+
+    @Test
+    void jobsPanelHasFilterChipsMappedHonestlyToAdmittedSources() throws Exception {
+        String html = mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int jobsPanel = html.indexOf("data-panel=\"jobs\"");
+        int chips = html.indexOf("id=\"jobs-chips\"");
+        assertThat(jobsPanel).isGreaterThanOrEqualTo(0);
+        assertThat(chips).isGreaterThan(jobsPanel);
+        assertThat(html).contains("aria-label=\"Job filters\"");
+
+        String js = mockMvc.perform(get("/ops.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(js).contains("JOB_FILTERS = ['All', 'Ottawa', 'Software', 'Remote']");
+        assertThat(js).contains("'Canada Job Bank Ottawa': 'Ottawa'");
+        assertThat(js).contains("'Canada Job Bank Software': 'Software'");
+        assertThat(js).contains("'We Work Remotely': 'Remote'");
+        assertThat(js).contains("'Himalaya': 'Remote'");
+        assertThat(js).contains("selectedJobFilter: 'All'");
+        assertThat(js).contains("function renderJobsChips()");
+        assertThat(js).contains("function jobSourceIdsForFilter(filter)");
+    }
 }

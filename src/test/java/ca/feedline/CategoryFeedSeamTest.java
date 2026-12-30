@@ -161,9 +161,17 @@ class CategoryFeedSeamTest {
     void jobsCategoryFeedRendersAdmittedJobSources() throws Exception {
         FeedSource jobs = sources.save(new FeedSource("We Work Remotely",
                 "https://weworkremotely.com/remote-jobs.rss"));
+        FeedSource ottawa = sources.save(new FeedSource("Canada Job Bank Ottawa",
+                "https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?mid=22409"));
+        FeedSource software = sources.save(new FeedSource("Canada Job Bank Software",
+                "https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?searchstring=software"));
         Instant base = Instant.parse("2026-12-28T12:00:00Z");
         items.save(new Item(jobs, "jobs-1", "https://weworkremotely.com/remote-jobs.rss/1",
                 "Remote jobs item 1", "summary 1", base, base));
+        items.save(new Item(ottawa, "ottawa-1", "https://www.jobbank.gc.ca/jobposting/ottawa-1",
+                "Ottawa jobs item 1", "Location: Ottawa (ON)", base.plusSeconds(10), base.plusSeconds(10)));
+        items.save(new Item(software, "software-1", "https://www.jobbank.gc.ca/jobposting/software-1",
+                "Software jobs item 1", "Software developer", base.plusSeconds(20), base.plusSeconds(20)));
 
         MvcResult result = mockMvc.perform(get("/feed/jobs.xml"))
                 .andExpect(status().isOk())
@@ -173,9 +181,11 @@ class CategoryFeedSeamTest {
         assertThat(result.getResponse().getContentType()).contains("application/rss+xml");
         assertThat(body).contains("<title>Feedline \u2014 Jobs</title>");
         assertThat(body).contains("Remote jobs item 1");
+        assertThat(body).contains("Ottawa jobs item 1");
+        assertThat(body).contains("Software jobs item 1");
 
         SyndFeed feed = new SyndFeedInput().build(new StringReader(body));
-        assertThat(feed.getEntries()).hasSize(1);
+        assertThat(feed.getEntries()).hasSize(3);
 
         String opml = mockMvc.perform(get("/feed/index.opml"))
                 .andExpect(status().isOk())

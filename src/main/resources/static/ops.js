@@ -2,6 +2,13 @@
   'use strict';
 
   const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Jobs', 'Sports', 'Other'];
+  const JOB_FILTERS = ['All', 'Ottawa', 'Software', 'Remote'];
+  const JOB_FILTER_OF_SOURCE = {
+    'Canada Job Bank Ottawa': 'Ottawa',
+    'Canada Job Bank Software': 'Software',
+    'We Work Remotely': 'Remote',
+    'Himalaya': 'Remote',
+  };
   const SPORTS_LEAGUES = ['All', 'NHL', 'NBA', 'NFL', 'MLB', 'Golf', 'Soccer'];
   const SPORTS_LEAGUE_OF_SOURCE = {
     'ESPN NHL': 'NHL',
@@ -26,6 +33,7 @@
     lastScorecards: [],
     categories: {},
     selectedSourceIds: new Set(),
+    selectedJobFilter: 'All',
     selectedSportsLeague: 'All',
     offline: false,
     panel: {
@@ -136,6 +144,7 @@
     jobsSummary: el('jobs-summary'),
     jobsError: el('jobs-error'),
     jobsState: el('jobs-state'),
+    jobsChips: el('jobs-chips'),
     jobsQ: el('jobs-q'),
     jobsReset: el('jobs-reset'),
     jobsPageMeta: el('jobs-page-meta'),
@@ -977,9 +986,51 @@
     }
   }
 
+  function jobFilterOfSource(sourceName) {
+    return JOB_FILTER_OF_SOURCE[sourceName] || null;
+  }
+
+  function jobSourceIdsForFilter(filter) {
+    const ids = [];
+    for (const s of state.lastSources || []) {
+      if (s && s.name && jobFilterOfSource(s.name) === filter) {
+        ids.push(Number(s.id));
+      }
+    }
+    return ids;
+  }
+
+  function renderJobsChips() {
+    if (!ui.jobsChips) return;
+    ui.jobsChips.innerHTML = '';
+    for (const filter of JOB_FILTERS) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip' + (state.selectedJobFilter === filter ? ' active' : '');
+      chip.textContent = filter;
+      chip.dataset.jobFilter = filter;
+      chip.addEventListener('click', () => {
+        state.selectedJobFilter = filter;
+        renderJobsChips();
+        loadJobs(false).catch(() => {});
+      });
+      ui.jobsChips.appendChild(chip);
+    }
+  }
+
   function buildJobsQuery() {
     const params = new URLSearchParams();
-    params.set('category', 'Jobs');
+    const filter = state.selectedJobFilter;
+    if (filter && filter !== 'All') {
+      const ids = jobSourceIdsForFilter(filter);
+      if (ids.length) {
+        params.set('sources', ids.join(','));
+      } else {
+        params.set('category', 'Jobs');
+      }
+    } else {
+      params.set('category', 'Jobs');
+    }
     params.set('sort', 'recent');
     params.set('size', '100');
     const q = ui.jobsQ.value.trim();
@@ -1010,11 +1061,12 @@
             <td>${fmtTime(time)}</td>
             <td>${link}</td>
           </tr>`;
-        }).join('') : '<tr><td colspan="4" class="empty">No job postings match the current search.</td></tr>';
+        }).join('') : '<tr><td colspan="4" class="empty">No job postings match the current filters.</td></tr>';
       });
       const q = ui.jobsQ.value.trim();
-      ui.jobsSummary.textContent = `${data.total} job postings total — showing ${items.length}` + (q ? ` — matching “${q}”` : '') + ' — newest first';
-      ui.jobsPageMeta.textContent = data.hasMore ? 'More postings exist; refine the search to narrow the list.' : 'Showing the latest postings.';
+      const filter = state.selectedJobFilter;
+      ui.jobsSummary.textContent = `${data.total} job postings total — showing ${items.length}` + (q ? ` — matching “${q}”` : '') + (filter && filter !== 'All' ? ` — filter “${filter}”` : '') + ' — newest first';
+      ui.jobsPageMeta.textContent = data.hasMore ? 'More postings exist; refine the search or filter to narrow the list.' : 'Showing the latest postings.';
       clearError(ui.jobsError);
       const now = new Date();
       state.panel.jobs.lastUpdated = now;
@@ -1808,6 +1860,8 @@
 
   ui.jobsReset.addEventListener('click', () => {
     ui.jobsQ.value = '';
+    state.selectedJobFilter = 'All';
+    renderJobsChips();
     loadJobs(false).catch(() => {});
   });
 
@@ -1866,6 +1920,7 @@
     restoreFromUrl();
     renderSourcePicker();
     renderChips();
+    renderJobsChips();
     renderSportsChips();
     updateOverallStatus();
     loadItems(null, null).catch(() => {});

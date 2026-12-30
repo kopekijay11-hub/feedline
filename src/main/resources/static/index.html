@@ -123,7 +123,7 @@
                 <div>
                   <p class="eyebrow">Jobs</p>
                   <h2 id="jobs-title">Job openings</h2>
-                  <p class="panel-help">Latest job postings from public job-board feeds, newest first. Search by title, company, or keyword. Times are shown in America/Toronto.</p>
+                  <p class="panel-help">Latest job postings from public job-board feeds, newest first. Filter by focus or search by title, company, or keyword. Times are shown in America/Toronto.</p>
                 </div>
                 <div class="panel-meta">
                   <span id="jobs-state" class="panel-state state-empty" role="status">Empty</span>
@@ -131,6 +131,7 @@
                 </div>
               </div>
               <form id="jobs-form" class="filters">
+                <div id="jobs-chips" class="chips" role="group" aria-label="Job filters"></div>
                 <label class="field field-wide">
                   <span>Search jobs (keyword)</span>
                   <input id="jobs-q" name="q" placeholder="title, company, or keyword">

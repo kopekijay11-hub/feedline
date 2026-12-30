@@ -386,6 +386,14 @@ feed:
     - name: Himalaya
       url: https://himalayas.app/jobs/rss
       enabled: true
+    - name: Canada Job Bank Ottawa
+      url: https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?mid=22409
+      enabled: true
+      tags: [OTTAWA]
+    - name: Canada Job Bank Software
+      url: https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?searchstring=software
+      enabled: true
+      tags: [SOFTWARE]
     - name: ESPN NHL
       url: https://www.espn.com/espn/rss/nhl/news
       enabled: true

@@ -26,12 +26,48 @@ class JobsCategoryConfigTest {
         for (Map<String, Object> s : sources) {
             configured.add((String) s.get("name"));
         }
-        List<String> admitted = List.of("We Work Remotely", "Canada Job Bank", "Himalaya");
+        List<String> admitted = List.of(
+                "We Work Remotely",
+                "Canada Job Bank",
+                "Himalaya",
+                "Canada Job Bank Ottawa",
+                "Canada Job Bank Software");
         for (String name : admitted) {
             assertThat(configured).contains(name);
             assertThat(categories.get(name)).isEqualTo("Jobs");
         }
         assertThat(categories.values()).contains("Jobs");
+    }
+
+    @Test
+    void ottawaAndSoftwareJobSourcesHaveExpectedTagsAndGeneralCadence() throws Exception {
+        Map<String, Object> root = loadYamlRoot();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sources = (List<Map<String, Object>>)
+                ((Map<String, Object>) root.get("feed")).get("sources");
+        Map<String, Map<String, Object>> byName = new java.util.HashMap<>();
+        for (Map<String, Object> s : sources) {
+            byName.put((String) s.get("name"), s);
+        }
+
+        // Existing 3 job sources remain untouched.
+        assertThat(byName.get("We Work Remotely").get("url")).isEqualTo("https://weworkremotely.com/remote-jobs.rss");
+        assertThat(byName.get("Canada Job Bank").get("url")).isEqualTo("https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed");
+        assertThat(byName.get("Himalaya").get("url")).isEqualTo("https://himalayas.app/jobs/rss");
+
+        Map<String, Object> ottawa = byName.get("Canada Job Bank Ottawa");
+        assertThat(ottawa).isNotNull();
+        assertThat(ottawa.get("url")).isEqualTo("https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?mid=22409");
+        assertThat(ottawa.get("enabled")).isEqualTo(Boolean.TRUE);
+        assertThat(ottawa.get("tags")).isEqualTo(List.of("OTTAWA"));
+        assertThat(ottawa.get("cadence-class")).isNull();
+
+        Map<String, Object> software = byName.get("Canada Job Bank Software");
+        assertThat(software).isNotNull();
+        assertThat(software.get("url")).isEqualTo("https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?searchstring=software");
+        assertThat(software.get("enabled")).isEqualTo(Boolean.TRUE);
+        assertThat(software.get("tags")).isEqualTo(List.of("SOFTWARE"));
+        assertThat(software.get("cadence-class")).isNull();
     }
 
     private Map<String, Object> loadYamlRoot() throws Exception {
