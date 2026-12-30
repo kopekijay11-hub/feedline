@@ -10,7 +10,6 @@
     'Canada Job Bank Ottawa': 'Ottawa',
     'Canada Job Bank Software': 'Software',
     'We Work Remotely': 'Remote',
-    'Himalaya': 'Remote',
     'Canada Job Bank Remote': 'Remote',
     'Canada Job Bank Ottawa Remote': 'Remote',
   };

@@ -29,7 +29,6 @@ class JobsCategoryConfigTest {
         List<String> admitted = List.of(
                 "We Work Remotely",
                 "Canada Job Bank",
-                "Himalaya",
                 "Canada Job Bank Ottawa",
                 "Canada Job Bank Software",
                 "Canada Job Bank Remote",
@@ -38,6 +37,8 @@ class JobsCategoryConfigTest {
             assertThat(configured).contains(name);
             assertThat(categories.get(name)).isEqualTo("Jobs");
         }
+        assertThat(configured).doesNotContain("Himalaya");
+        assertThat(categories).doesNotContainKey("Himalaya");
         assertThat(categories.values()).contains("Jobs");
     }
 
@@ -52,10 +53,10 @@ class JobsCategoryConfigTest {
             byName.put((String) s.get("name"), s);
         }
 
-        // Existing 3 job sources remain untouched.
+        // Existing 2 base job sources remain untouched.
         assertThat(byName.get("We Work Remotely").get("url")).isEqualTo("https://weworkremotely.com/remote-jobs.rss");
         assertThat(byName.get("Canada Job Bank").get("url")).isEqualTo("https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed");
-        assertThat(byName.get("Himalaya").get("url")).isEqualTo("https://himalayas.app/jobs/rss");
+        assertThat(byName).doesNotContainKey("Himalaya");
 
         Map<String, Object> ottawa = byName.get("Canada Job Bank Ottawa");
         assertThat(ottawa).isNotNull();

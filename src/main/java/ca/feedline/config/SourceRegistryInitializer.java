@@ -8,7 +8,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
@@ -81,6 +83,19 @@ public class SourceRegistryInitializer implements ApplicationRunner {
             } catch (Exception e) {
                 log.warn("Failed to sync feed source {} with registry: {}",
                         sourceConfig.getUrl(), e.getMessage());
+            }
+        }
+        Set<String> configuredUrls = new HashSet<>();
+        for (FeedProperties.Source sourceConfig : config.getSources()) {
+            if (sourceConfig.getUrl() != null && !sourceConfig.getUrl().isBlank()) {
+                configuredUrls.add(sourceConfig.getUrl());
+            }
+        }
+        for (FeedSource existing : feedSources.findAll()) {
+            if (existing.isEnabled() && !configuredUrls.contains(existing.getUrl())) {
+                existing.setEnabled(false);
+                feedSources.save(existing);
+                log.info("Disabled unconfigured feed source {} (id={})", existing.getUrl(), existing.getId());
             }
         }
         seedingComplete.set(true);

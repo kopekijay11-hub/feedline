@@ -681,7 +681,7 @@ class StoryClusterSeamTest {
         JsonNode res = getJson("/api/v1/clusters?sinceHours=48&sort=recent");
         assertThat(res.size()).isZero();
 
-        Item job3 = it(src("Himalaya"), "job-3", "brand new job posting headline here", "summary", t.plusSeconds(3));
+        Item job3 = it(src("Canada Job Bank Remote"), "job-3", "brand new job posting headline here", "summary", t.plusSeconds(3));
         pass();
 
         assertThat(clusters.findAll()).hasSize(1);

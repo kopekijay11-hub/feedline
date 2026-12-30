@@ -385,7 +385,7 @@ class OpsDashboardSeamTest {
         assertThat(js).contains("'Canada Job Bank Ottawa': 'Ottawa'");
         assertThat(js).contains("'Canada Job Bank Software': 'Software'");
         assertThat(js).contains("'We Work Remotely': 'Remote'");
-        assertThat(js).contains("'Himalaya': 'Remote'");
+        assertThat(js).doesNotContain("'Himalaya'");
         assertThat(js).contains("'Canada Job Bank Remote': 'Remote'");
         assertThat(js).contains("'Canada Job Bank Ottawa Remote': 'Remote'");
         assertThat(js).contains("selectedJobFilter: 'All'");

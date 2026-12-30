@@ -196,13 +196,13 @@ class JobTrackerSeamTest {
         String setup = """
             __setFetchHandler(async (url) => {
               if (url.includes('/api/v1/sources/health')) {
-                return __jsonResp(200, { sources: [{ id: 11, name: 'Himalaya' }] });
+                return __jsonResp(200, { sources: [{ id: 11, name: 'We Work Remotely' }] });
               }
               if (url.includes('/api/v1/items') && url.includes('category=Jobs')) {
                 return __jsonResp(200, {
                   items: [
-                    { id: 1, sourceId: 11, guid: 'h-1', link: 'https://himalayas.app/jobs/1', title: 'Visible Saved Role', publishedAt: '2026-12-29T16:00:00Z' },
-                    { id: 2, sourceId: 11, guid: 'h-2', link: 'https://himalayas.app/jobs/2', title: 'Skipped Role', publishedAt: '2026-12-29T15:00:00Z' }
+                    { id: 1, sourceId: 11, guid: 'h-1', link: 'https://weworkremotely.com/jobs/1', title: 'Visible Saved Role', publishedAt: '2026-12-29T16:00:00Z' },
+                    { id: 2, sourceId: 11, guid: 'h-2', link: 'https://weworkremotely.com/jobs/2', title: 'Skipped Role', publishedAt: '2026-12-29T15:00:00Z' }
                   ],
                   total: 2,
                   hasMore: false
@@ -211,7 +211,7 @@ class JobTrackerSeamTest {
               return __defaultResp(url);
             });
             localStorage.setItem('fl_job_tracker', JSON.stringify({
-              'guid:11:h-1': { key: 'guid:11:h-1', state: 'saved', title: 'Visible Saved Role', source: 'Himalaya', link: 'https://himalayas.app/jobs/1', markedAt: '2026-12-29T16:05:00Z' }
+              'guid:11:h-1': { key: 'guid:11:h-1', state: 'saved', title: 'Visible Saved Role', source: 'We Work Remotely', link: 'https://weworkremotely.com/jobs/1', markedAt: '2026-12-29T16:05:00Z' }
             }));
             """;
         String script = """

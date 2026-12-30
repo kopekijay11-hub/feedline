@@ -383,9 +383,6 @@ feed:
     - name: Canada Job Bank
       url: https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed
       enabled: true
-    - name: Himalaya
-      url: https://himalayas.app/jobs/rss
-      enabled: true
     - name: Canada Job Bank Ottawa
       url: https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?mid=22409
       enabled: true
