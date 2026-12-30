@@ -96,6 +96,7 @@ public class FeedProperties {
     private Items items = new Items();
 
     private Cluster cluster = new Cluster();
+    private Weather weather = new Weather();
 
     private Retention retention = new Retention();
 
@@ -747,14 +748,6 @@ public class FeedProperties {
         }
     }
 
-    public Cluster getCluster() {
-        return cluster == null ? new Cluster() : cluster;
-    }
-
-    public void setCluster(Cluster cluster) {
-        this.cluster = cluster == null ? new Cluster() : cluster;
-    }
-
     /**
      * Story clustering configuration.
      */
@@ -913,5 +906,72 @@ public class FeedProperties {
         public void setTags(List<String> tags) {
             this.tags = tags == null ? null : new java.util.ArrayList<>(tags);
         }
+    }
+
+    /**
+     * Configuration for the server-side Ottawa weather cache. The weather is
+     * fetched from a legitimate no-key public source (Environment and Climate
+     * Change Canada public Atom feed) on its own schedule, independent of the
+     * feed poller.
+     */
+    public static class Weather {
+        private String sourceUrl = "https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml";
+        private String location = "Ottawa";
+        private String refresh = "PT15M";
+        private Duration staleAfter = Duration.ofMinutes(45);
+
+        public String getSourceUrl() {
+            return sourceUrl;
+        }
+
+        public void setSourceUrl(String sourceUrl) {
+            this.sourceUrl = sourceUrl == null || sourceUrl.isBlank()
+                    ? "https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml" : sourceUrl;
+        }
+
+        public String getLocation() {
+            return location;
+        }
+
+        public void setLocation(String location) {
+            this.location = location == null || location.isBlank() ? "Ottawa" : location;
+        }
+
+        /**
+         * Refresh cadence for the scheduled server-side fetch, expressed as a
+         * {@code @Scheduled} fixed-delay string (for example "PT15M" or "900000").
+         */
+        public String getRefresh() {
+            return refresh;
+        }
+
+        public void setRefresh(String refresh) {
+            this.refresh = refresh == null || refresh.isBlank() ? "PT15M" : refresh;
+        }
+
+        public Duration getStaleAfter() {
+            return staleAfter;
+        }
+
+        public void setStaleAfter(Duration staleAfter) {
+            this.staleAfter = staleAfter == null || staleAfter.isNegative() || staleAfter.isZero()
+                    ? Duration.ofMinutes(45) : staleAfter;
+        }
+    }
+
+    public Weather getWeather() {
+        return weather == null ? new Weather() : weather;
+    }
+
+    public void setWeather(Weather weather) {
+        this.weather = weather == null ? new Weather() : weather;
+    }
+
+    public Cluster getCluster() {
+        return cluster == null ? new Cluster() : cluster;
+    }
+
+    public void setCluster(Cluster cluster) {
+        this.cluster = cluster == null ? new Cluster() : cluster;
     }
 }

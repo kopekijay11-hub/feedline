@@ -171,45 +171,22 @@
               <div id="jobs-page-meta" class="muted">No page loaded.</div>
             </section>
 
-      <section class="panel panel-wide" aria-labelledby="ottawa-title" data-panel="ottawa">
+      <section class="panel panel-wide" aria-labelledby="weather-title" data-panel="weather">
               <div class="panel-head">
                 <div>
-                  <p class="eyebrow">Local</p>
-                  <h2 id="ottawa-title">Ottawa</h2>
-                  <p class="panel-help">Local Ottawa headlines, city news, police updates, and transit alerts, newest first. Times are shown in America/Toronto.</p>
+                  <p class="eyebrow">Weather</p>
+                  <h2 id="weather-title">Ottawa Weather</h2>
+                  <p class="panel-help">Ottawa conditions and forecast from Environment and Climate Change Canada (weather.gc.ca), refreshed server-side. Times are shown in America/Toronto.</p>
                 </div>
                 <div class="panel-meta">
-                  <span id="ottawa-state" class="panel-state state-empty" role="status">Empty</span>
-                  <span id="ottawa-summary" class="muted">GET /api/v1/items?category=Ottawa&amp;sort=recent</span>
+                  <span id="weather-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="weather-updated" class="muted">Not loaded</span>
                 </div>
               </div>
-              <form id="ottawa-form" class="filters">
-                <label class="field field-wide">
-                  <span>Search Ottawa (keyword)</span>
-                  <input id="ottawa-q" name="q" placeholder="headline, transit, or keyword">
-                </label>
-                <div class="filter-actions">
-                  <button class="btn" type="submit">Search Ottawa</button>
-                  <button id="ottawa-reset" class="btn btn-secondary" type="button">Reset</button>
-                </div>
-              </form>
-              <div id="ottawa-error" class="inline-error hidden" role="alert"></div>
-              <div class="table-wrap" tabindex="0">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Source</th>
-                      <th>Published</th>
-                      <th>Link</th>
-                    </tr>
-                  </thead>
-                  <tbody id="ottawa-body">
-                    <tr><td colspan="4" class="empty">Loading Ottawa headlines…</td></tr>
-                  </tbody>
-                </table>
+              <div id="weather-error" class="inline-error hidden" role="alert"></div>
+              <div id="weather-body" class="weather-body">
+                <div class="empty">Loading Ottawa weather…</div>
               </div>
-              <div id="ottawa-page-meta" class="muted">No page loaded.</div>
             </section>
 
       <section class="panel panel-wide" aria-labelledby="importance-title" data-panel="importance">

@@ -189,6 +189,17 @@ feed:
     wire-threshold: 0.40
     pass-delay-ms: 300000
 
+  # Ottawa weather panel. Server-side fetch+cache from a legitimate no-key
+  # public source (Environment and Climate Change Canada public Atom feed,
+  # https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml), independent of the
+  # feed poller. Robots.txt for weather.gc.ca permits /rss/weather/ and the
+  # feed honours conditional GET (ETag / Last-Modified, Cache-Control: max-age=60).
+  weather:
+    source-url: https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml
+    location: Ottawa
+    refresh: PT15M
+    stale-after: 45m
+
   cluster-bank:
     enabled: true
     interval-ms: 300000

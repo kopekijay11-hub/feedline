@@ -1,0 +1,168 @@
+package ca.feedline.service;
+
+import ca.feedline.config.FeedProperties;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * Hermetic tests for the Ottawa weather server-side cache: recorded feed
+ * fixture only, no live network, no database.
+ */
+class WeatherServiceTest {
+
+    private static final Instant FIXED_NOW = Instant.parse("2026-12-30T06:00:00Z"); // 01:00 EST Wednesday
+    private static final String WEATHER_URL = "https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml";
+
+    private static String fixture(String name) throws Exception {
+        return Files.readString(Path.of("src/test/resources/weather/" + name), StandardCharsets.UTF_8);
+    }
+
+    private static FeedFetchResult ok(String xml, String etag) {
+        return new FeedFetchResult(200, xml, WEATHER_URL, etag, "Wed, 30 Dec 2026 06:32:10 GMT");
+    }
+
+    private WeatherService serviceWith(FeedFetcher fetcher, Clock clock) {
+        return new WeatherService(new FeedProperties(), fetcher, clock);
+    }
+
+    @Test
+    void recordedEcciFeedParsesIntoCurrentConditionsTodayAndNextDays() throws Exception {
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(WEATHER_URL), isNull(), isNull())).thenReturn(
+                ok(fixture("ottawa-atom-fixture.xml"), "W/\"etag-1\""));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        service.refresh();
+
+        WeatherService.WeatherResponse w = service.current();
+        assertThat(w.stale()).isFalse();
+        assertThat(w.source()).startsWith("Environment and Climate Change Canada — Ottawa");
+        assertThat(w.updatedAt()).isNotNull();
+        assertThat(w.error()).isNull();
+
+        WeatherService.WeatherCurrent c = w.current();
+        assertThat(c).isNotNull();
+        assertThat(c.condition()).isEqualTo("Mostly Cloudy");
+        assertThat(c.temperatureC()).isEqualTo(-2.8);
+        assertThat(c.observedAt()).contains("Ottawa Macdonald-Cartier Int'l Airport");
+        assertThat(c.wind()).contains("NW 31 km/h gust 41 km/h");
+        assertThat(c.humidity()).contains("56 %");
+
+        // Toronto date at fixed clock: Wednesday 30 December 2026.
+        WeatherService.WeatherDay today = w.today();
+        assertThat(today).isNotNull();
+        assertThat(today.day()).isEqualTo("Wednesday");
+        assertThat(today.highC()).isEqualTo(-1);
+        assertThat(today.lowC()).isEqualTo(-9);
+        assertThat(today.condition()).startsWith("A mix of sun and cloud");
+
+        assertThat(w.dayCount()).isEqualTo(4);
+        assertThat(w.nextDays()).extracting(WeatherService.WeatherDay::day)
+                .containsExactly("Thursday", "Friday", "Saturday");
+        assertThat(w.nextDays().get(0).highC()).isEqualTo(-2);
+        assertThat(w.nextDays().get(1).popPercent()).isEqualTo(40);
+
+        // The fixture's only warnings entry is "No watches or warnings in effect".
+        assertThat(w.alerts()).isEmpty();
+    }
+
+    @Test
+    void activeWarningIsProminentInPayload() throws Exception {
+        String alertFeed = fixture("ottawa-atom-fixture.xml")
+                .replace("<title>No watches or warnings in effect, Ottawa</title>",
+                        "<title>Severe Thunderstorm Watch, Ottawa</title>")
+                .replace("<summary type=\"html\">No watches or warnings in effect.</summary>",
+                        "<summary type=\"html\">Severe thunderstorm watch in effect for Ottawa.</summary>");
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(WEATHER_URL), isNull(), isNull())).thenReturn(ok(alertFeed, "W/\"etag-2\""));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        service.refresh();
+
+        assertThat(service.current().alerts()).hasSize(1);
+        assertThat(service.current().alerts().get(0).title()).contains("Severe Thunderstorm Watch");
+    }
+
+    @Test
+    void fetchFailureKeepsLastGoodAndMarksStale() throws Exception {
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(WEATHER_URL), isNull(), isNull())).thenReturn(
+                ok(fixture("ottawa-atom-fixture.xml"), "W/\"etag-1\""));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        service.refresh();
+
+        when(fetcher.fetch(anyString(), anyString(), anyString()))
+                .thenThrow(new IllegalStateException("upstream down"));
+        service.refresh();
+
+        WeatherService.WeatherResponse w = service.current();
+        assertThat(w.current().temperatureC()).isEqualTo(-2.8); // last good retained
+        assertThat(w.today().day()).isEqualTo("Wednesday");
+        assertThat(w.error()).contains("upstream down");
+    }
+
+    @Test
+    void failureWithNoLastGoodReturnsAbsentValuesNeverFabricated() throws Exception {
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(WEATHER_URL), isNull(), isNull()))
+                .thenThrow(new IllegalStateException("upstream down"));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        service.refresh();
+
+        WeatherService.WeatherResponse w = service.current();
+        assertThat(w.stale()).isTrue();
+        assertThat(w.current()).isNull();
+        assertThat(w.today()).isNull();
+        assertThat(w.nextDays()).isEmpty();
+        assertThat(w.dayCount()).isZero();
+        assertThat(w.alerts()).isEmpty();
+    }
+
+    @Test
+    void cacheGoesStaleAfterStaleAfterWindow() throws Exception {
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(WEATHER_URL), isNull(), isNull())).thenReturn(
+                ok(fixture("ottawa-atom-fixture.xml"), "W/\"etag-1\""));
+        FeedProperties props = new FeedProperties();
+        props.getWeather().setStaleAfter(Duration.ofMinutes(5));
+        WeatherService service = new WeatherService(props, fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        service.refresh();
+        assertThat(service.current().stale()).isFalse();
+
+        // Age the last contact beyond the stale-after window.
+        Field contact = WeatherService.class.getDeclaredField("lastContactedAt");
+        contact.setAccessible(true);
+        contact.set(service, FIXED_NOW.minusSeconds(600));
+        assertThat(service.current().stale()).isTrue();
+    }
+
+    @Test
+    void notModifiedRefreshKeepsLastGoodPayload() throws Exception {
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(WEATHER_URL), isNull(), isNull())).thenReturn(
+                ok(fixture("ottawa-atom-fixture.xml"), "W/\"etag-1\""));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        service.refresh();
+
+        when(fetcher.fetch(eq(WEATHER_URL), anyString(), anyString())).thenReturn(
+                new FeedFetchResult(304, null, "https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml"));
+        service.refresh();
+
+        WeatherService.WeatherResponse w = service.current();
+        assertThat(w.stale()).isFalse();
+        assertThat(w.current().temperatureC()).isEqualTo(-2.8);
+    }
+}

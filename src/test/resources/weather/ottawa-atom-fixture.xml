@@ -1,0 +1,108 @@
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-ca">
+<!--
+Recorded from https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml
+(Ottawa - Environment and Climate Change Canada public Atom feed).
+-->
+<title>Ottawa - Weather - Environment Canada</title>
+<link rel="related" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7" type="text/html"/>
+<link rel="self" href="https://weather.gc.ca/rss/weather/45.4_-75.7_e.xml" type="application/atom+xml"/>
+<author>
+  <name>Environment Canada</name>
+  <uri>https://weather.gc.ca</uri>
+</author>
+<updated>2026-12-30T06:32:10Z</updated>
+<id>tag:weather.gc.ca,2013-04-16:20261230063210</id>
+<rights>Copyright 2026, Environment Canada</rights>
+<entry>
+  <title>No watches or warnings in effect, Ottawa</title>
+  <link type="text/html" href="https://weather.gc.ca/index_e.html"/>
+  <updated>2026-12-29T14:05:00Z</updated>
+  <published>2026-12-29T14:05:00Z</published>
+  <category term="Warnings and Watches"/>
+  <summary type="html">No watches or warnings in effect.</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_w1:20261229140500</id>
+</entry>
+<entry>
+  <title>Current Conditions: Mostly Cloudy, -2.8°C</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-30T06:00:00Z</updated>
+  <published>2026-12-30T06:00:00Z</published>
+  <category term="Current Conditions"/>
+  <summary type="html">
+    <![CDATA[<b>Observed at:</b> Ottawa Macdonald-Cartier Int'l Airport 1:00 AM EST Wednesday 30 December 2026<br/> <b>Condition:</b> Mostly Cloudy<br/> <b>Temperature:</b> -2.8&deg;C<br/> <b>Pressure / Tendency:</b> 101.3 kPa rising<br/> <b>Visibility:</b> 24 km<br/> <b>Humidity:</b> 56 %<br/> <b>Wind Chill:</b> -10<br/> <b>Dewpoint:</b> -10.3&deg;C<br/> <b>Wind:</b> NW 31 km/h gust 41 km/h<br/> <b>Air Quality Health Index:</b> 2<br/>]]>
+  </summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_cc:20261230060000</id>
+</entry>
+<entry>
+  <title>Tuesday night: Chance of flurries. Low minus 5. POP 30%</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00Z</updated>
+  <published>2026-12-29T20:30:00Z</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Mainly cloudy with 30 percent chance of flurries. Wind north 30 km/h becoming light early this evening. Low minus 5. Wind chill minus 10 overnight. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc0:20261229203000</id>
+</entry>
+<entry>
+  <title>Wednesday: A mix of sun and cloud. High minus 1.</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00Z</updated>
+  <published>2026-12-29T20:30:00Z</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Mainly cloudy. Clearing in the afternoon. Wind northwest 20 km/h gusting to 40 becoming light late in the afternoon. High minus 1. Wind chill minus 12 in the morning and minus 6 in the afternoon. UV index 1 or low. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc1:20261229203000</id>
+</entry>
+<entry>
+  <title>Wednesday night: Clear. Low minus 9.</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00Z</updated>
+  <published>2026-12-29T20:30:00Z</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Clear. Wind up to 15 km/h. Low minus 9. Wind chill minus 7 in the evening and minus 14 overnight. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc2:20261229203000</id>
+</entry>
+<entry>
+  <title>Thursday: Sunny. High minus 2.</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00</updated>
+  <published>2026-12-29T20:30:00</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Sunny. High minus 2. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc3:20261229203000</id>
+</entry>
+<entry>
+  <title>Thursday night: Cloudy periods. Low minus 9.</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00Z</updated>
+  <published>2026-12-29T20:30:00Z</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Increasing cloudiness. Low minus 9. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc4:20261229203000</id>
+</entry>
+<entry>
+  <title>Friday: Chance of flurries. High minus 3. POP 40%</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00Z</updated>
+  <published>2026-12-29T20:30:00Z</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Cloudy with 40 percent chance of flurries. High minus 3. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc5:20261229203000</id>
+</entry>
+<entry>
+  <title>Friday night: Chance of flurries. Low minus 7. POP 30%</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00Z</updated>
+  <published>2026-12-29T20:30:00Z</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Cloudy with 30 percent chance of flurries. Low minus 7. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc6:20261229203000</id>
+</entry>
+<entry>
+  <title>Saturday: Sunny. High minus 4.</title>
+  <link type="text/html" href="https://weather.gc.ca/en/location/index.html?coords=45.4,-75.7"/>
+  <updated>2026-12-29T20:30:00Z</updated>
+  <published>2026-12-29T20:30:00Z</published>
+  <category term="Weather Forecasts"/>
+  <summary type="html">Sunny. High minus 4. Forecast issued 3:30 PM EST Tuesday 29 December 2026</summary>
+  <id>tag:weather.gc.ca,2013-04-16:45.4-75.7_fc7:20261229203000</id>
+</entry>
+</feed>

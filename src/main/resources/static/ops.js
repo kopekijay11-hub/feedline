@@ -48,7 +48,7 @@
       importance: { lastUpdated: null, hasData: false },
       jobs: { lastUpdated: null, hasData: false },
       sports: { lastUpdated: null, hasData: false },
-      ottawa: { lastUpdated: null, hasData: false },
+      weather: { lastUpdated: null, hasData: false },
       admin: { lastUpdated: null, hasData: false },
     },
     expandedCluster: null,
@@ -183,14 +183,10 @@
     sportsQ: el('sports-q'),
     sportsReset: el('sports-reset'),
     sportsPageMeta: el('sports-page-meta'),
-    ottawaForm: el('ottawa-form'),
-    ottawaBody: el('ottawa-body'),
-    ottawaSummary: el('ottawa-summary'),
-    ottawaError: el('ottawa-error'),
-    ottawaState: el('ottawa-state'),
-    ottawaQ: el('ottawa-q'),
-    ottawaReset: el('ottawa-reset'),
-    ottawaPageMeta: el('ottawa-page-meta'),
+    weatherBody: el('weather-body'),
+    weatherState: el('weather-state'),
+    weatherUpdated: el('weather-updated'),
+    weatherError: el('weather-error'),
     poisonBody: el('poison-body'),
     poisonTopic: el('poison-topic'),
     poisonLimit: el('poison-limit'),
@@ -1730,66 +1726,98 @@
     }
   }
 
-  function buildOttawaQuery() {
-    const params = new URLSearchParams();
-    params.set('category', 'Ottawa');
-    params.set('sort', 'recent');
-    params.set('size', '100');
-    const q = ui.ottawaQ.value.trim();
-    if (q) params.set('q', q);
-    return params;
+  function fmtTemp(value) {
+    if (value == null) return '';
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '';
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
   }
 
-  async function loadOttawa(auto = false) {
-    if (!ui.ottawaBody) return;
-    if (!auto) setPanelState('ottawa', 'loading', 'Loading…');
+  function renderWeather(data) {
+    const alerts = Array.isArray(data.alerts) ? data.alerts : [];
+    const days = Array.isArray(data.nextDays) ? data.nextDays : [];
+    const current = data.current && typeof data.current === 'object' ? data.current : null;
+    const today = data.today && typeof data.today === 'object' ? data.today : null;
+
+    const alertsHtml = alerts.length
+      ? '<div class="weather-alert">' + alerts.map(a => {
+          const summary = a && a.summary ? ` — ${esc(a.summary)}` : '';
+          return `<strong>${esc(a && a.title ? a.title : 'Alert')}</strong>${esc(summary)}`;
+        }).join('') + '</div>'
+      : '';
+
+    const currentHtml = current
+      ? `<div class="weather-card weather-current">
+           <div class="weather-condition">${esc(current.condition)}</div>
+           <div class="weather-temp">${fmtTemp(current.temperatureC)}°C</div>
+           <div class="weather-observed">${esc(current.observedAt || '')}</div>
+           ${(current.wind || current.humidity)
+             ? `<div class="weather-details">${esc(current.wind || '')}${current.wind && current.humidity ? ' • ' : ''}${esc(current.humidity || '')}</div>`
+             : ''}
+         </div>`
+      : '<div class="weather-card"><div class="empty">No current conditions available.</div></div>';
+
+    const todayHtml = today
+      ? `<div class="weather-card weather-today">
+           <div class="weather-day-label">Today — ${esc(today.day)}</div>
+           <div class="weather-temps">
+             ${today.highC != null ? `<span class="weather-high">High ${fmtTemp(today.highC)}°C</span>` : ''}
+             ${today.lowC != null ? `<span class="weather-low">Low ${fmtTemp(today.lowC)}°C</span>` : ''}
+           </div>
+           ${today.condition ? `<div class="weather-condition">${esc(today.condition)}</div>` : ''}
+           ${today.popPercent != null ? `<div class="weather-pop">Chance of precipitation: ${today.popPercent}%</div>` : ''}
+         </div>`
+      : '';
+
+    const daysHtml = days.length
+      ? `<div class="weather-days" role="region" aria-label="Forecast">${days.map(d => {
+          const pop = d.popPercent != null ? `<div class="weather-pop">${d.popPercent}%</div>` : '';
+          return `<div class="weather-day">
+            <div class="weather-day-label">${esc(d.day)}</div>
+            ${d.highC != null ? `<div class="weather-high">High ${fmtTemp(d.highC)}°C</div>` : ''}
+            ${d.lowC != null ? `<div class="weather-low">Low ${fmtTemp(d.lowC)}°C</div>` : ''}
+            ${d.condition ? `<div class="weather-condition">${esc(d.condition)}</div>` : ''}
+            ${pop}
+          </div>`;
+        }).join('')}</div>`
+      : '';
+
+    ui.weatherBody.innerHTML = alertsHtml + currentHtml + todayHtml + daysHtml;
+    if (data.error) {
+      showError(ui.weatherError, { title: 'Weather', detail: String(data.error) });
+    } else {
+      clearError(ui.weatherError);
+    }
+    ui.weatherUpdated.textContent = data.updatedAt ? `Updated ${data.updatedAt}` : 'Not updated';
+  }
+
+  async function loadWeather(auto = false) {
+    if (!ui.weatherBody) return;
+    if (!auto) setPanelState('weather', 'loading', 'Loading…');
     try {
-      const data = await fetchJson('/api/v1/items?' + buildOttawaQuery().toString());
-      const items = Array.isArray(data.items) ? data.items : [];
-      const sourceNames = new Map((state.lastSources || []).map(s => [Number(s.id), s.name]));
-      const wrap = ui.ottawaBody.closest('.table-wrap');
-      preserveScroll(wrap, () => {
-        ui.ottawaBody.innerHTML = items.length ? items.map(item => {
-          const safeUrl = safeHttpUrl(item.link);
-          const link = item.link
-            ? (safeUrl
-                ? `<a class="link mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">open</a>`
-                : `<span class="mono">${esc(item.link)} (not a link)</span>`)
-            : '<span class="muted">—</span>';
-          const source = sourceNames.get(Number(item.sourceId)) || ('Source ' + item.sourceId);
-          const time = item.publishedAt || item.fetchedAt;
-          return `<tr>
-            <td><div>${esc(item.title || '—')}</div><div class="detail">${esc((item.summary || '').slice(0, 140))}${(item.summary || '').length > 140 ? '…' : ''}</div></td>
-            <td class="mono">${esc(source)}</td>
-            <td>${fmtTime(time)}</td>
-            <td>${link}</td>
-          </tr>`;
-        }).join('') : '<tr><td colspan="4" class="empty">No Ottawa headlines match the current filters.</td></tr>';
-      });
-      const q = ui.ottawaQ.value.trim();
-      ui.ottawaSummary.textContent = `${data.total} Ottawa headlines total — showing ${items.length}` + (q ? ` — matching “${q}”` : '') + ' — newest first';
-      ui.ottawaPageMeta.textContent = data.hasMore ? 'More headlines exist; refine the search to narrow the list.' : 'Showing the latest headlines.';
-      clearError(ui.ottawaError);
+      const data = await fetchJson('/api/v1/weather');
+      renderWeather(data);
       const now = new Date();
-      state.panel.ottawa.lastUpdated = now;
-      state.panel.ottawa.hasData = true;
-      if (items.length === 0) {
-        setPanelState('ottawa', 'empty', 'Empty — no Ottawa headlines');
+      state.panel.weather.lastUpdated = now;
+      state.panel.weather.hasData = true;
+      clearError(ui.weatherError);
+      if (data.stale) {
+        setPanelState('weather', 'stale', `Stale — ${data.updatedAt ? `updated ${data.updatedAt}` : 'no fresh data'}`);
       } else {
-        setPanelState('ottawa', 'ready', `Last updated ${fmtClock(now)}`);
+        setPanelState('weather', 'ready', `Updated ${data.updatedAt || ''}`);
       }
     } catch (err) {
       if (err && err.offline) {
-        setPanelState('ottawa', 'offline', 'Offline — no network');
-        showError(ui.ottawaError, err);
+        setPanelState('weather', 'offline', 'Offline — no network');
+        showError(ui.weatherError, err);
       }
-      if (state.panel.ottawa.hasData) {
-        setPanelState('ottawa', 'stale', `Last updated ${fmtClock(state.panel.ottawa.lastUpdated)} — refresh failed`);
-        showError(ui.ottawaError, err);
+      if (state.panel.weather.hasData) {
+        setPanelState('weather', 'stale', 'Stale — refresh failed');
+        showError(ui.weatherError, err);
       } else {
-        ui.ottawaBody.innerHTML = '<tr><td colspan="4" class="empty">Query failed.</td></tr>';
-        setPanelState('ottawa', 'error', 'Error');
-        showError(ui.ottawaError, err);
+        ui.weatherBody.innerHTML = '<div class="empty">Weather unavailable.</div>';
+        setPanelState('weather', 'error', 'Error');
+        showError(ui.weatherError, err);
       }
     }
   }
@@ -2307,7 +2335,7 @@
         loadImportance(true).catch(() => {});
         loadJobs(true).catch(() => {});
         loadSports(true).catch(() => {});
-        loadOttawa(true).catch(() => {});
+        loadWeather(true).catch(() => {});
         checkAllSavedSearches().catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
       }, 15000);
@@ -2345,7 +2373,7 @@
     loadImportance(false).catch(() => {});
     loadJobs(false).catch(() => {});
     loadSports(false).catch(() => {});
-    loadOttawa(false).catch(() => {});
+    loadWeather(false).catch(() => {});
     checkAllSavedSearches().catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
     if (state.adminKey) loadPoison(false).catch(() => {});
@@ -2471,20 +2499,6 @@
     loadSports(false).catch(() => {});
   });
 
-  if (ui.ottawaForm) {
-    ui.ottawaForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      loadOttawa(false).catch(() => {});
-    });
-  }
-
-  if (ui.ottawaReset) {
-    ui.ottawaReset.addEventListener('click', () => {
-      ui.ottawaQ.value = '';
-      loadOttawa(false).catch(() => {});
-    });
-  }
-
   if (ui.sourcesBody) {
     ui.sourcesBody.addEventListener('click', (e) => {
       const tr = e.target && typeof e.target.closest === 'function' ? e.target.closest('tr[data-source-id]') : null;
@@ -2536,7 +2550,7 @@
     loadItems(null, null).catch(() => {});
     loadJobs().catch(() => {});
     loadSports().catch(() => {});
-    loadOttawa().catch(() => {});
+    loadWeather().catch(() => {});
     loadClusters().catch(() => {});
     loadImportance().catch(() => {});
   })();

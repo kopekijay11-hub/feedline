@@ -53,7 +53,7 @@ class DashboardUxSeamTest {
         int clusters = html.indexOf("data-panel=\"clusters\"");
         int sports = html.indexOf("data-panel=\"sports\"");
         int jobs = html.indexOf("data-panel=\"jobs\"");
-        int ottawa = html.indexOf("data-panel=\"ottawa\"");
+        int weather = html.indexOf("data-panel=\"weather\"");
         int importance = html.indexOf("data-panel=\"importance\"");
         int items = html.indexOf("data-panel=\"items\"");
         int officials = html.indexOf("data-panel=\"officials\"");
@@ -64,11 +64,11 @@ class DashboardUxSeamTest {
         assertThat(topbar).isLessThan(statusStrip);
         assertThat(statusStrip).isLessThan(reader);
         // Top Stories first, Sports directly under it, Jobs directly under Sports,
-        // Ottawa directly under Jobs, then importance, Explorer, Official Releases, Subscribe.
+        // Weather (Ottawa) directly under Jobs, then importance, Explorer, Official Releases, Subscribe.
         assertThat(clusters).isLessThan(sports);
         assertThat(sports).isLessThan(jobs);
-        assertThat(jobs).isLessThan(ottawa);
-        assertThat(ottawa).isLessThan(importance);
+        assertThat(jobs).isLessThan(weather);
+        assertThat(weather).isLessThan(importance);
         assertThat(importance).isLessThan(items);
         assertThat(items).isLessThan(officials);
         assertThat(officials).isLessThan(subscribe);
@@ -77,22 +77,27 @@ class DashboardUxSeamTest {
     }
 
     @Test
-    void ottawaPanelSearchAndFeedLinksPresent() throws Exception {
+    void weatherPanelReplacesOttawaNewsPanelInSameSlot() throws Exception {
         String html = html();
-        assertThat(html).contains("data-panel=\"ottawa\"");
-        assertThat(html).contains("id=\"ottawa-q\"");
-        assertThat(html).contains("id=\"ottawa-reset\"");
-        assertThat(html).contains("id=\"ottawa-body\"");
+        assertThat(html).contains("data-panel=\"weather\"");
+        assertThat(html).contains("id=\"weather-title\"");
+        assertThat(html).contains("id=\"weather-body\"");
+        assertThat(html).contains("id=\"weather-state\"");
+        assertThat(html).contains("id=\"weather-updated\"");
+        assertThat(html).contains("id=\"weather-error\"");
+        assertThat(html).doesNotContain("id=\"ottawa-q\"");
+        assertThat(html).doesNotContain("id=\"ottawa-body\"");
+
+        // The Ottawa RSS feed itself is kept (only the dashboard panel was swapped).
         assertThat(html).contains("href=\"/feed/ottawa.xml\"");
         assertThat(html).contains("data-feed=\"/feed/ottawa.xml\"");
 
         String js = js();
-        assertThat(js).contains("'Ottawa'");
-        assertThat(js).contains("async function loadOttawa");
-        assertThat(js).contains("params.set('category', 'Ottawa')");
-        assertThat(js).contains("params.set('sort', 'recent')");
-        assertThat(js).contains("loadOttawa(true).catch");
-        assertThat(js).contains("loadOttawa(false).catch");
+        assertThat(js).contains("async function loadWeather");
+        assertThat(js).contains("fetchJson('/api/v1/weather')");
+        assertThat(js).contains("loadWeather(true).catch");
+        assertThat(js).contains("loadWeather(false).catch");
+        assertThat(js).doesNotContain("async function loadOttawa");
     }
 
     @Test
