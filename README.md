@@ -158,6 +158,16 @@ What each operations panel shows, in plain language:
 
 Admin section: admin actions (outbox replay/cleanup) need `FEED_ADMIN_API_KEY` set on the server. Without it the admin API is closed by design and those calls return `401`. Public endpoints and ingestion are unaffected.
 
+Setup (Docker Compose): `docker-compose.yml` passes `FEED_ADMIN_API_KEY` from the host environment or a gitignored `.env` file beside `docker-compose.yml`. On the server, generate or store the key in `~/.feedline-admin-key` (`chmod 600`), populate `.env` with restricted permissions, and start the stack:
+
+```bash
+umask 077
+printf 'FEED_ADMIN_API_KEY=%s\n' "$(cat ~/.feedline-admin-key)" > .env
+docker compose up -d --build
+```
+
+Rotation: replace `~/.feedline-admin-key` with the new key, regenerate `.env` using the same `umask 077` command above, and recreate the `feedline` container so it picks up the new environment (`docker compose up -d --force-recreate feedline`). Startup logs report only `Admin API key configured: yes` or `no` (never the key value).
+
 ## API
 
 | Endpoint | Purpose |

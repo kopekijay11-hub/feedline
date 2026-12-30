@@ -50,6 +50,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/feedline
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      FEED_ADMIN_API_KEY: ${FEED_ADMIN_API_KEY:-}
     ports:
       - "8080:8080"
 

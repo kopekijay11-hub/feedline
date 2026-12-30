@@ -1,6 +1,7 @@
 package ca.feedline.web;
 
 import ca.feedline.config.FeedProperties;
+import jakarta.annotation.PostConstruct;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,6 +27,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 public class AdminTokenFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(AdminTokenFilter.class);
+    private static final String BURNED_DEV_TOKEN = "feedline-admin-dev" + "-token";
 
     private final FeedProperties feedProperties;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -33,6 +35,20 @@ public class AdminTokenFilter extends OncePerRequestFilter {
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Spring injection")
     public AdminTokenFilter(FeedProperties feedProperties) {
         this.feedProperties = feedProperties;
+    }
+
+    @PostConstruct
+    void logAdminKeyStatus() {
+        log.info("Admin API key configured: {}", isKeyConfigured() ? "yes" : "no");
+    }
+
+    private boolean isKeyConfigured() {
+        FeedProperties.Admin admin = feedProperties.getAdmin();
+        return admin != null
+                && admin.isEnabled()
+                && admin.getApiKey() != null
+                && !admin.getApiKey().isBlank()
+                && !BURNED_DEV_TOKEN.equals(admin.getApiKey());
     }
 
     @Override
@@ -44,14 +60,14 @@ public class AdminTokenFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        FeedProperties.Admin admin = feedProperties.getAdmin();
         String remote = request.getRemoteAddr();
         String path = request.getRequestURI();
-        if (admin == null || !admin.isEnabled() || admin.getApiKey() == null || admin.getApiKey().isBlank()) {
+        if (!isKeyConfigured()) {
             log.warn("Unauthorized admin access attempt from {} to {}", remote, path);
             writeProblem(response, HttpStatus.UNAUTHORIZED, "Admin API disabled or token not configured");
             return;
         }
+        FeedProperties.Admin admin = feedProperties.getAdmin();
         String headerName = admin.getHeaderName() == null || admin.getHeaderName().isBlank()
                 ? "X-Admin-Token" : admin.getHeaderName();
         String supplied = request.getHeader(headerName);

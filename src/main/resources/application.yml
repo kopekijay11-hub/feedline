@@ -159,7 +159,7 @@ feed:
 
   admin:
     enabled: true
-    api-key: ${FEED_ADMIN_API_KEY}
+    api-key: ${FEED_ADMIN_API_KEY:}
     header-name: X-Admin-Token
 
   poller:
