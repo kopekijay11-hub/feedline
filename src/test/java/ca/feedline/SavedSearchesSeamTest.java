@@ -1,19 +1,13 @@
 package ca.feedline;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.core.io.ClassPathResource;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Hermetic seam tests for saved searches + new-since-last-visit
@@ -21,24 +15,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * + 200-ID cap, stubbed API badge states (new/seen/none/error/offline),
  * NEW highlight + mark-seen, and served-JS syntax guard.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@AutoConfigureMockMvc
-@TestPropertySource(properties = {
-    "spring.flyway.enabled=false",
-    "spring.jpa.hibernate.ddl-auto=none",
-    "feed.scheduling-enabled=false",
-    "feed.outbox.enabled=false"
-})
 class SavedSearchesSeamTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
     private String getStatic(String path) throws Exception {
-        MvcResult result = mockMvc.perform(get(path))
-                .andExpect(status().isOk())
-                .andReturn();
-        return new String(result.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        String name = path.startsWith("/") ? path.substring(1) : path;
+        return new ClassPathResource("static/" + name).getContentAsString(StandardCharsets.UTF_8);
     }
 
     private String runNodeWithOpsJs(String setupScript, String testScript) throws Exception {

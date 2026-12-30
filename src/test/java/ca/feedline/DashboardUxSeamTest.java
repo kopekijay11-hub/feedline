@@ -1,52 +1,30 @@
 package ca.feedline;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.core.io.ClassPathResource;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@AutoConfigureMockMvc
-@TestPropertySource(properties = {
-    "spring.flyway.enabled=false",
-    "spring.jpa.hibernate.ddl-auto=none",
-    "feed.scheduling-enabled=false",
-    "feed.outbox.enabled=false"
-})
 class DashboardUxSeamTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    private String readStatic(String name) throws Exception {
+        return new ClassPathResource("static/" + name).getContentAsString(StandardCharsets.UTF_8);
+    }
 
     private String html() throws Exception {
-        MvcResult result = mockMvc.perform(get("/index.html"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return new String(result.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        return readStatic("index.html");
     }
 
     private String js() throws Exception {
-        MvcResult result = mockMvc.perform(get("/ops.js"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return new String(result.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        return readStatic("ops.js");
     }
 
     private String css() throws Exception {
-        MvcResult result = mockMvc.perform(get("/ops.css"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return new String(result.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        return readStatic("ops.css");
     }
 
     @Test

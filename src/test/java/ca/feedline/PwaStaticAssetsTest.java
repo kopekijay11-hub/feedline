@@ -1,11 +1,14 @@
 package ca.feedline;
 
+import ca.feedline.config.FeedProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.RestController;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,18 +17,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Verifies the PWA static assets (manifest, service worker, icons) are served with the
- * correct content types and that the entry page references them. Web (mock) environment only:
+ * correct content types and that the entry page references them. WebMvc slice only:
  * no backend API calls, no database, no containers.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@AutoConfigureMockMvc
-@TestPropertySource(properties = {
-    "spring.flyway.enabled=false",
-    "spring.jpa.hibernate.ddl-auto=none",
-    "feed.scheduling-enabled=false",
-    "feed.outbox.enabled=false"
-})
+@WebMvcTest(controllers = PwaStaticAssetsTest.NoopController.class)
+@Import(PwaStaticAssetsTest.Config.class)
 class PwaStaticAssetsTest {
+
+    @RestController
+    static class NoopController {
+    }
+
+    @TestConfiguration
+    static class Config {
+        @Bean
+        FeedProperties feedProperties() {
+            return new FeedProperties();
+        }
+    }
 
     @Autowired
     private MockMvc mockMvc;
