@@ -49,6 +49,31 @@
     <section id="status-strip" class="status-strip" role="status" aria-live="polite"></section>
     <div id="view-reader" class="view" data-view="reader">
      <main class="grid">
+      <section class="panel panel-wide weather-strip" aria-labelledby="weather-title" data-panel="weather">
+              <div class="weather-strip-head">
+                <div class="weather-strip-controls">
+                  <h2 id="weather-title" class="weather-strip-title">Weather</h2>
+                  <div class="weather-tabs" role="tablist" aria-label="Weather scope">
+                    <button type="button" class="weather-tab active" role="tab" aria-selected="true" data-weather-tab="local">Local</button>
+                    <button type="button" class="weather-tab" role="tab" aria-selected="false" data-weather-tab="national">National</button>
+                    <button type="button" class="weather-tab" role="tab" aria-selected="false" data-weather-tab="world">World</button>
+                  </div>
+                  <div id="weather-header-switcher" class="weather-header-switcher"></div>
+                </div>
+                <div class="panel-meta">
+                  <span id="weather-state" class="panel-state state-empty" role="status">Empty</span>
+                </div>
+              </div>
+              <div id="weather-error" class="inline-error hidden" role="alert"></div>
+              <div id="weather-body" class="weather-body">
+                <div class="empty">Loading weather…</div>
+              </div>
+              <div class="weather-strip-footer">
+                <span id="weather-attribution" class="weather-attribution">Local &amp; National: Environment and Climate Change Canada (weather.gc.ca); World: MET Norway (CC BY 4.0). Times in America/Toronto.</span>
+                <span id="weather-updated" class="muted">Not loaded</span>
+              </div>
+            </section>
+
       <section class="panel panel-wide" aria-labelledby="clusters-title" data-panel="clusters">
               <div class="panel-head">
                 <div>
@@ -169,29 +194,6 @@
                 </table>
               </div>
               <div id="jobs-page-meta" class="muted">No page loaded.</div>
-            </section>
-
-      <section class="panel panel-wide" aria-labelledby="weather-title" data-panel="weather">
-              <div class="panel-head">
-                <div>
-                  <p class="eyebrow">Weather</p>
-                  <h2 id="weather-title">Weather</h2>
-                  <p class="panel-help">Local &amp; National conditions from Environment and Climate Change Canada (weather.gc.ca); World from MET Norway (CC BY 4.0). Times in America/Toronto.</p>
-                </div>
-                <div class="panel-meta">
-                  <span id="weather-state" class="panel-state state-empty" role="status">Empty</span>
-                  <span id="weather-updated" class="muted">Not loaded</span>
-                </div>
-              </div>
-              <div class="weather-tabs" role="tablist" aria-label="Weather scope">
-                <button type="button" class="weather-tab active" role="tab" aria-selected="true" data-weather-tab="local">Local</button>
-                <button type="button" class="weather-tab" role="tab" aria-selected="false" data-weather-tab="national">National</button>
-                <button type="button" class="weather-tab" role="tab" aria-selected="false" data-weather-tab="world">World</button>
-              </div>
-              <div id="weather-error" class="inline-error hidden" role="alert"></div>
-              <div id="weather-body" class="weather-body">
-                <div class="empty">Loading weather…</div>
-              </div>
             </section>
 
       <section class="panel panel-wide" aria-labelledby="importance-title" data-panel="importance">

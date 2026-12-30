@@ -198,6 +198,8 @@
     sportsReset: el('sports-reset'),
     sportsPageMeta: el('sports-page-meta'),
     weatherBody: el('weather-body'),
+    weatherSwitcher: el('weather-header-switcher'),
+    weatherAttribution: el('weather-attribution'),
     weatherState: el('weather-state'),
     weatherUpdated: el('weather-updated'),
     weatherError: el('weather-error'),
@@ -1754,6 +1756,9 @@
     { id: 'cornwall', label: 'Cornwall' },
   ];
 
+  const DEFAULT_WEATHER_ATTRIBUTION =
+    'Local & National: Environment and Climate Change Canada (weather.gc.ca); World: MET Norway (CC BY 4.0). Times in America/Toronto.';
+
   function syncWeatherTabsUi() {
     document.querySelectorAll('.weather-tab[data-weather-tab]').forEach(btn => {
       const active = btn.dataset.weatherTab === state.weatherTab;
@@ -1764,7 +1769,7 @@
 
   function renderForecastDetailHtml(data) {
     const alerts = Array.isArray(data.alerts) ? data.alerts : [];
-    const days = Array.isArray(data.nextDays) ? data.nextDays : [];
+    const nextDays = Array.isArray(data.nextDays) ? data.nextDays : [];
     const current = data.current && typeof data.current === 'object' ? data.current : null;
     const today = data.today && typeof data.today === 'object' ? data.today : null;
 
@@ -1778,41 +1783,52 @@
     const currentHtml = current
       ? `<div class="weather-card weather-current">
            <div class="weather-day-label">${esc(data.location || data.name || '')}</div>
-           <div class="weather-condition">${esc(current.condition)}</div>
            <div class="weather-temp">${fmtTemp(current.temperatureC)}°C</div>
-           <div class="weather-observed">${esc(current.observedAt || '')}</div>
+           <div class="weather-condition">${esc(current.condition)}</div>
            ${(current.wind || current.humidity)
              ? `<div class="weather-details">${esc(current.wind || '')}${current.wind && current.humidity ? ' • ' : ''}${esc(current.humidity || '')}</div>`
              : ''}
          </div>`
-      : '<div class="weather-card"><div class="empty">No current conditions available.</div></div>';
+      : '<div class="weather-card weather-current"><div class="empty">No current conditions.</div></div>';
 
-    const todayHtml = today
-      ? `<div class="weather-card weather-today">
-           <div class="weather-day-label">Today — ${esc(today.day)}</div>
-           <div class="weather-temps">
-             ${today.highC != null ? `<span class="weather-high">High ${fmtTemp(today.highC)}°C</span>` : ''}
-             ${today.lowC != null ? `<span class="weather-low">Low ${fmtTemp(today.lowC)}°C</span>` : ''}
-           </div>
-           ${today.condition ? `<div class="weather-condition">${esc(today.condition)}</div>` : ''}
-           ${today.popPercent != null ? `<div class="weather-pop">Chance of precipitation: ${today.popPercent}%</div>` : ''}
-         </div>`
-      : '';
+    const forecastDays = [];
+    if (today) {
+      forecastDays.push({
+        label: 'Today',
+        highC: today.highC,
+        lowC: today.lowC,
+        condition: today.condition,
+        popPercent: today.popPercent,
+      });
+    }
+    nextDays.slice(0, 3).forEach(d => {
+      forecastDays.push({
+        label: d.day,
+        highC: d.highC,
+        lowC: d.lowC,
+        condition: d.condition,
+        popPercent: d.popPercent,
+      });
+    });
 
-    const daysHtml = days.length
-      ? `<div class="weather-days" role="region" aria-label="Forecast">${days.map(d => {
-          const pop = d.popPercent != null ? `<div class="weather-pop">${d.popPercent}%</div>` : '';
+    const daysHtml = forecastDays.length
+      ? `<div class="weather-days" role="region" aria-label="Forecast">${forecastDays.map(d => {
+          const pop = d.popPercent != null ? `<div class="weather-pop">${d.popPercent}% precip</div>` : '';
+          const hasHi = d.highC != null;
+          const hasLo = d.lowC != null;
+          const temps = (hasHi || hasLo)
+            ? `<div class="weather-day-temps">${hasHi ? `<span class="weather-high">${fmtTemp(d.highC)}°</span>` : ''}${hasHi && hasLo ? '<span class="weather-temp-sep">/</span>' : ''}${hasLo ? `<span class="weather-low">${fmtTemp(d.lowC)}°</span>` : ''}</div>`
+            : '';
           return `<div class="weather-day">
-            <div class="weather-day-label">${esc(d.day)}</div>
-            ${d.highC != null ? `<div class="weather-high">High ${fmtTemp(d.highC)}°C</div>` : ''}
-            ${d.lowC != null ? `<div class="weather-low">Low ${fmtTemp(d.lowC)}°C</div>` : ''}
+            <div class="weather-day-label">${esc(d.label)}</div>
+            ${temps}
             ${d.condition ? `<div class="weather-condition">${esc(d.condition)}</div>` : ''}
             ${pop}
           </div>`;
         }).join('')}</div>`
       : '';
 
-    return alertsHtml + currentHtml + todayHtml + daysHtml;
+    return alertsHtml + `<div class="weather-strip-row">${currentHtml}${daysHtml}</div>`;
   }
 
   function renderWeather(data) {
@@ -1823,21 +1839,28 @@
       }).join('')
     }</div>`;
 
-    ui.weatherBody.innerHTML = switcherHtml + renderForecastDetailHtml(data);
-    ui.weatherBody.querySelectorAll('.weather-area-btn[data-local-area]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const area = btn.dataset.localArea;
-        if (!area || area === state.weatherLocalArea) return;
-        state.weatherLocalArea = area;
-        try { localStorage.setItem('feedline.weather.localArea', area); } catch (_) {}
-        loadWeather(false).catch(() => {});
+    if (ui.weatherSwitcher) {
+      ui.weatherSwitcher.innerHTML = switcherHtml;
+      ui.weatherSwitcher.querySelectorAll('.weather-area-btn[data-local-area]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const area = btn.dataset.localArea;
+          if (!area || area === state.weatherLocalArea) return;
+          state.weatherLocalArea = area;
+          try { localStorage.setItem('feedline.weather.localArea', area); } catch (_) {}
+          loadWeather(false).catch(() => {});
+        });
       });
-    });
+    }
+
+    ui.weatherBody.innerHTML = renderForecastDetailHtml(data);
 
     if (data.error) {
       showError(ui.weatherError, { title: 'Weather', detail: String(data.error) });
     } else {
       clearError(ui.weatherError);
+    }
+    if (ui.weatherAttribution) {
+      ui.weatherAttribution.textContent = DEFAULT_WEATHER_ATTRIBUTION;
     }
     ui.weatherUpdated.textContent = data.updatedAt ? `Updated ${data.updatedAt}` : 'Not updated';
   }
@@ -1847,6 +1870,24 @@
     const areas = Array.isArray(tierData.areas) ? tierData.areas : [];
     const selectedId = state.weatherSelectedCity[tier] || (areas[0] && areas[0].id);
     const selected = areas.find(a => a.id === selectedId) || areas[0] || null;
+
+    if (ui.weatherSwitcher) {
+      if (areas.length) {
+        ui.weatherSwitcher.innerHTML = `<select class="weather-city-select" aria-label="Select ${esc(tier)} city">${
+          areas.map(a => `<option value="${esc(a.id)}"${selected && a.id === selected.id ? ' selected' : ''}>${esc(a.name)}, ${esc(a.region)}</option>`).join('')
+        }</select>`;
+        const sel = ui.weatherSwitcher.querySelector('.weather-city-select');
+        if (sel) {
+          sel.addEventListener('change', () => {
+            if (!sel.value) return;
+            state.weatherSelectedCity[tier] = sel.value;
+            renderWeatherTier(tierData);
+          });
+        }
+      } else {
+        ui.weatherSwitcher.innerHTML = '';
+      }
+    }
 
     const gridHtml = `<div class="weather-grid" role="list" aria-label="${esc(tier)} cities">${
       areas.map(a => {
@@ -1863,26 +1904,26 @@
             <span class="weather-city-name">${esc(a.name)}, ${esc(a.region)}</span>
             ${alertBadge}
           </div>
-          <div class="weather-city-temp">${temp}</div>
-          <div class="weather-city-cond">${cond}</div>
-          ${(hi || lo) ? `<div class="weather-city-range"><span>${hi}</span><span>${lo}</span></div>` : ''}
+          <div class="weather-city-row">
+            <span class="weather-city-temp">${temp}</span>
+            <span class="weather-city-cond">${cond}</span>
+            ${(hi || lo) ? `<span class="weather-city-range"><span>${hi}</span><span>${lo}</span></span>` : ''}
+          </div>
         </button>`;
       }).join('')
     }</div>`;
 
     const detailHtml = selected
-      ? renderForecastDetailHtml({
+      ? `<div class="weather-tier-detail">${renderForecastDetailHtml({
           location: `${selected.name}, ${selected.region}`,
           current: selected.current,
           today: selected.today,
           nextDays: selected.nextDays,
           alerts: selected.alerts,
-        })
+        })}</div>`
       : '<div class="empty">No cities available.</div>';
 
-    const scopeHtml = `<div class="weather-attribution">${esc(tierData.attribution || '')}</div>`;
-
-    ui.weatherBody.innerHTML = gridHtml + detailHtml + scopeHtml;
+    ui.weatherBody.innerHTML = gridHtml + detailHtml;
     ui.weatherBody.querySelectorAll('.weather-city-card[data-city-id]').forEach(btn => {
       btn.addEventListener('click', () => {
         const cityId = btn.dataset.cityId;
@@ -1891,6 +1932,10 @@
         renderWeatherTier(tierData);
       });
     });
+
+    if (ui.weatherAttribution) {
+      ui.weatherAttribution.textContent = tierData.attribution || DEFAULT_WEATHER_ATTRIBUTION;
+    }
 
     const anyStale = areas.some(a => a.stale);
     const firstErr = areas.find(a => a.error);

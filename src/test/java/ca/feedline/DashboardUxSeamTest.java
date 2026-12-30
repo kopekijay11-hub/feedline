@@ -63,12 +63,12 @@ class DashboardUxSeamTest {
         assertThat(html).doesNotContain("data-panel=\"published\"");
         assertThat(topbar).isLessThan(statusStrip);
         assertThat(statusStrip).isLessThan(reader);
-        // Top Stories first, Sports directly under it, Jobs directly under Sports,
-        // Weather (Ottawa) directly under Jobs, then importance, Explorer, Official Releases, Subscribe.
+        // Weather strip first under topbar/saved-searches/status-strip, then Top Stories,
+        // Sports, Jobs, importance, Explorer, Official Releases, Subscribe.
+        assertThat(weather).isLessThan(clusters);
         assertThat(clusters).isLessThan(sports);
         assertThat(sports).isLessThan(jobs);
-        assertThat(jobs).isLessThan(weather);
-        assertThat(weather).isLessThan(importance);
+        assertThat(jobs).isLessThan(importance);
         assertThat(importance).isLessThan(items);
         assertThat(items).isLessThan(officials);
         assertThat(officials).isLessThan(subscribe);
@@ -119,6 +119,37 @@ class DashboardUxSeamTest {
         assertThat(css).contains(".weather-tabs");
         assertThat(css).contains(".weather-grid");
         assertThat(css).doesNotContain(".weather-radar");
+    }
+
+    @Test
+    void weatherCompactStripStructureAndResponsiveCss() throws Exception {
+        String html = html();
+        assertThat(html).contains("class=\"panel panel-wide weather-strip\"");
+        assertThat(html).contains("class=\"weather-strip-head\"");
+        assertThat(html).contains("id=\"weather-header-switcher\"");
+        assertThat(html).contains("class=\"weather-strip-footer\"");
+        assertThat(html).contains("id=\"weather-attribution\"");
+
+        int weatherPanel = html.indexOf("data-panel=\"weather\"");
+        int footer = html.indexOf("class=\"weather-strip-footer\"");
+        int updated = html.indexOf("id=\"weather-updated\"");
+        assertThat(footer).isGreaterThan(weatherPanel);
+        assertThat(updated).isGreaterThan(footer);
+
+        String js = js();
+        assertThat(js).contains("weather-strip-row");
+        assertThat(js).contains("weather-current");
+        assertThat(js).contains("nextDays.slice(0, 3)");
+        assertThat(js).contains("weather-city-select");
+        assertThat(js).contains("weather-tier-detail");
+
+        String css = css();
+        assertThat(css).contains(".weather-strip {");
+        assertThat(css).contains(".weather-strip-row {");
+        assertThat(css).contains(".weather-current {");
+        assertThat(css).contains(".weather-days {");
+        assertThat(css).contains(".weather-strip-footer {");
+        assertThat(css).contains("overflow-x: auto");
     }
 
     @Test
