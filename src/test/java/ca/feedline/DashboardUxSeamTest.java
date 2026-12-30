@@ -153,6 +153,36 @@ class DashboardUxSeamTest {
     }
 
     @Test
+    void weatherStripRebalanceProportionsAndMobileWrapCss() throws Exception {
+        String css = css();
+        int currentIdx = css.indexOf(".weather-current {");
+        int currentEnd = css.indexOf('}', currentIdx);
+        String currentBlock = css.substring(currentIdx, currentEnd);
+        assertThat(currentBlock).contains("flex: 2 1 0;");
+        assertThat(currentBlock).contains("display: grid;");
+        assertThat(currentBlock).contains("column-gap: 16px;");
+
+        int daysIdx = css.indexOf(".weather-days {");
+        int daysEnd = css.indexOf('}', daysIdx);
+        String daysBlock = css.substring(daysIdx, daysEnd);
+        assertThat(daysBlock).contains("flex: 3 1 0;");
+
+        int dayIdx = css.indexOf(".weather-day {");
+        int dayEnd = css.indexOf('}', dayIdx);
+        String dayBlock = css.substring(dayIdx, dayEnd);
+        assertThat(dayBlock).contains("flex: 1 1 0;");
+        assertThat(dayBlock).contains("min-width: 84px;");
+
+        assertThat(css).contains(".weather-temp { font-size: 34px;");
+        assertThat(css).contains(".weather-feels-like { font-size: 13px;");
+        assertThat(css).contains(".weather-day .weather-condition {");
+        assertThat(css).contains("grid-template-columns: repeat(2, minmax(0, 1fr));");
+        assertThat(css).contains("overflow-x: visible;");
+        assertThat(css).contains(".weather-grid {");
+        assertThat(css).contains(".weather-city-card {");
+    }
+
+    @Test
     void explorerSourcesBoxIsThemedNotWhiteBox() throws Exception {
         String css = css();
         assertThat(css).contains(".source-picker {");
