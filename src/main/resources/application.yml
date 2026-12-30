@@ -418,6 +418,21 @@ feed:
       url: https://feeds.bbci.co.uk/sport/rss.xml
       enabled: true
       tags: [SOCCER]
+    - name: CTV Ottawa
+      url: https://www.ctvnews.ca/arc/outboundfeeds/rss/category/ottawa/?outputType=xml
+      enabled: true
+    - name: Ottawa Sun
+      url: https://ottawasun.com/feed/
+      enabled: true
+    - name: City of Ottawa
+      url: https://ottawa.ca/en/news.rss
+      enabled: true
+    - name: Ottawa Police
+      url: https://www.ottawapolice.ca/en/news/rss
+      enabled: true
+    - name: OC Transpo
+      url: https://www.octranspo.com/en/feeds/updates-en/
+      enabled: true
 
 logging:
   level:

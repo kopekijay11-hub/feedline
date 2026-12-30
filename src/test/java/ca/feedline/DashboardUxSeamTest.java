@@ -53,6 +53,7 @@ class DashboardUxSeamTest {
         int clusters = html.indexOf("data-panel=\"clusters\"");
         int sports = html.indexOf("data-panel=\"sports\"");
         int jobs = html.indexOf("data-panel=\"jobs\"");
+        int ottawa = html.indexOf("data-panel=\"ottawa\"");
         int importance = html.indexOf("data-panel=\"importance\"");
         int items = html.indexOf("data-panel=\"items\"");
         int officials = html.indexOf("data-panel=\"officials\"");
@@ -63,15 +64,35 @@ class DashboardUxSeamTest {
         assertThat(topbar).isLessThan(statusStrip);
         assertThat(statusStrip).isLessThan(reader);
         // Top Stories first, Sports directly under it, Jobs directly under Sports,
-        // then importance, Explorer moved down directly above Official Releases.
+        // Ottawa directly under Jobs, then importance, Explorer, Official Releases, Subscribe.
         assertThat(clusters).isLessThan(sports);
         assertThat(sports).isLessThan(jobs);
-        assertThat(jobs).isLessThan(importance);
+        assertThat(jobs).isLessThan(ottawa);
+        assertThat(ottawa).isLessThan(importance);
         assertThat(importance).isLessThan(items);
         assertThat(items).isLessThan(officials);
         assertThat(officials).isLessThan(subscribe);
         assertThat(opsControls).isGreaterThan(subscribe);
         assertThat(opsControls).isGreaterThan(adminPanel);
+    }
+
+    @Test
+    void ottawaPanelSearchAndFeedLinksPresent() throws Exception {
+        String html = html();
+        assertThat(html).contains("data-panel=\"ottawa\"");
+        assertThat(html).contains("id=\"ottawa-q\"");
+        assertThat(html).contains("id=\"ottawa-reset\"");
+        assertThat(html).contains("id=\"ottawa-body\"");
+        assertThat(html).contains("href=\"/feed/ottawa.xml\"");
+        assertThat(html).contains("data-feed=\"/feed/ottawa.xml\"");
+
+        String js = js();
+        assertThat(js).contains("'Ottawa'");
+        assertThat(js).contains("async function loadOttawa");
+        assertThat(js).contains("params.set('category', 'Ottawa')");
+        assertThat(js).contains("params.set('sort', 'recent')");
+        assertThat(js).contains("loadOttawa(true).catch");
+        assertThat(js).contains("loadOttawa(false).catch");
     }
 
     @Test

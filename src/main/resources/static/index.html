@@ -19,6 +19,7 @@
   <link rel="alternate" type="application/rss+xml" title="Company News" href="/feed/company-news.xml">
   <link rel="alternate" type="application/rss+xml" title="Jobs" href="/feed/jobs.xml">
   <link rel="alternate" type="application/rss+xml" title="Sports" href="/feed/sports.xml">
+  <link rel="alternate" type="application/rss+xml" title="Ottawa" href="/feed/ottawa.xml">
 </head>
 <body>
   <div class="app">
@@ -165,6 +166,47 @@
               <div id="jobs-page-meta" class="muted">No page loaded.</div>
             </section>
 
+      <section class="panel panel-wide" aria-labelledby="ottawa-title" data-panel="ottawa">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">Local</p>
+                  <h2 id="ottawa-title">Ottawa</h2>
+                  <p class="panel-help">Local Ottawa headlines, city news, police updates, and transit alerts, newest first. Times are shown in America/Toronto.</p>
+                </div>
+                <div class="panel-meta">
+                  <span id="ottawa-state" class="panel-state state-empty" role="status">Empty</span>
+                  <span id="ottawa-summary" class="muted">GET /api/v1/items?category=Ottawa&amp;sort=recent</span>
+                </div>
+              </div>
+              <form id="ottawa-form" class="filters">
+                <label class="field field-wide">
+                  <span>Search Ottawa (keyword)</span>
+                  <input id="ottawa-q" name="q" placeholder="headline, transit, or keyword">
+                </label>
+                <div class="filter-actions">
+                  <button class="btn" type="submit">Search Ottawa</button>
+                  <button id="ottawa-reset" class="btn btn-secondary" type="button">Reset</button>
+                </div>
+              </form>
+              <div id="ottawa-error" class="inline-error hidden" role="alert"></div>
+              <div class="table-wrap" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Source</th>
+                      <th>Published</th>
+                      <th>Link</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ottawa-body">
+                    <tr><td colspan="4" class="empty">Loading Ottawa headlines…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="ottawa-page-meta" class="muted">No page loaded.</div>
+            </section>
+
       <section class="panel panel-wide" aria-labelledby="importance-title" data-panel="importance">
               <div class="panel-head">
                 <div>
@@ -306,6 +348,7 @@
   <button type="button" class="feed-row" data-feed="/feed/company-news.xml" data-name="Company News">Company News</button>
   <button type="button" class="feed-row" data-feed="/feed/jobs.xml" data-name="Jobs">Jobs</button>
   <button type="button" class="feed-row" data-feed="/feed/sports.xml" data-name="Sports">Sports</button>
+  <button type="button" class="feed-row" data-feed="/feed/ottawa.xml" data-name="Ottawa">Ottawa</button>
   <button type="button" class="feed-row" data-feed="/feed/index.opml" data-name="Import all (OPML)">Import all (OPML)</button>
 </div>
 <div id="subscribe-popover" class="subscribe-popover hidden" role="dialog" aria-label="Subscribe options"></div>

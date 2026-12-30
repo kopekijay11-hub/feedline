@@ -219,4 +219,35 @@ class CategoryFeedSeamTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(opml).contains("/feed/sports.xml");
     }
+
+    @Test
+    void ottawaCategoryFeedRendersAdmittedOttawaSources() throws Exception {
+        FeedSource ctv = sources.save(new FeedSource("CTV Ottawa",
+                "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/ottawa/?outputType=xml"));
+        FeedSource oct = sources.save(new FeedSource("OC Transpo",
+                "https://www.octranspo.com/en/feeds/updates-en/"));
+        Instant base = Instant.parse("2026-12-29T12:00:00Z");
+        items.save(new Item(ctv, "ctv-ott-1", "https://www.ctvnews.ca/ottawa/article/1",
+                "Ottawa local headline 1", "summary 1", base, base));
+        items.save(new Item(oct, "oct-1", "https://www.octranspo.com/en/alerts/1",
+                "OC Transpo alert 1", "summary 2", base.plusSeconds(10), base.plusSeconds(10)));
+
+        MvcResult result = mockMvc.perform(get("/feed/ottawa.xml"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=60"))
+                .andReturn();
+        String body = result.getResponse().getContentAsString();
+        assertThat(result.getResponse().getContentType()).contains("application/rss+xml");
+        assertThat(body).contains("<title>Feedline \u2014 Ottawa</title>");
+        assertThat(body).contains("Ottawa local headline 1");
+        assertThat(body).contains("OC Transpo alert 1");
+
+        SyndFeed feed = new SyndFeedInput().build(new StringReader(body));
+        assertThat(feed.getEntries()).hasSize(2);
+
+        String opml = mockMvc.perform(get("/feed/index.opml"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(opml).contains("/feed/ottawa.xml");
+    }
 }

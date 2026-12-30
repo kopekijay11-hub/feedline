@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Jobs', 'Sports', 'Other'];
+  const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Jobs', 'Sports', 'Ottawa', 'Other'];
   const JOB_FILTERS = ['All', 'Ottawa', 'Software', 'Remote'];
   const JOB_FILTER_OF_SOURCE = {
     'Canada Job Bank Ottawa': 'Ottawa',
@@ -44,6 +44,7 @@
       importance: { lastUpdated: null, hasData: false },
       jobs: { lastUpdated: null, hasData: false },
       sports: { lastUpdated: null, hasData: false },
+      ottawa: { lastUpdated: null, hasData: false },
       admin: { lastUpdated: null, hasData: false },
     },
     expandedCluster: null,
@@ -163,6 +164,14 @@
     sportsQ: el('sports-q'),
     sportsReset: el('sports-reset'),
     sportsPageMeta: el('sports-page-meta'),
+    ottawaForm: el('ottawa-form'),
+    ottawaBody: el('ottawa-body'),
+    ottawaSummary: el('ottawa-summary'),
+    ottawaError: el('ottawa-error'),
+    ottawaState: el('ottawa-state'),
+    ottawaQ: el('ottawa-q'),
+    ottawaReset: el('ottawa-reset'),
+    ottawaPageMeta: el('ottawa-page-meta'),
     poisonBody: el('poison-body'),
     poisonTopic: el('poison-topic'),
     poisonLimit: el('poison-limit'),
@@ -1544,6 +1553,70 @@
     }
   }
 
+  function buildOttawaQuery() {
+    const params = new URLSearchParams();
+    params.set('category', 'Ottawa');
+    params.set('sort', 'recent');
+    params.set('size', '100');
+    const q = ui.ottawaQ.value.trim();
+    if (q) params.set('q', q);
+    return params;
+  }
+
+  async function loadOttawa(auto = false) {
+    if (!ui.ottawaBody) return;
+    if (!auto) setPanelState('ottawa', 'loading', 'Loading…');
+    try {
+      const data = await fetchJson('/api/v1/items?' + buildOttawaQuery().toString());
+      const items = Array.isArray(data.items) ? data.items : [];
+      const sourceNames = new Map((state.lastSources || []).map(s => [Number(s.id), s.name]));
+      const wrap = ui.ottawaBody.closest('.table-wrap');
+      preserveScroll(wrap, () => {
+        ui.ottawaBody.innerHTML = items.length ? items.map(item => {
+          const safeUrl = safeHttpUrl(item.link);
+          const link = item.link
+            ? (safeUrl
+                ? `<a class="link mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">open</a>`
+                : `<span class="mono">${esc(item.link)} (not a link)</span>`)
+            : '<span class="muted">—</span>';
+          const source = sourceNames.get(Number(item.sourceId)) || ('Source ' + item.sourceId);
+          const time = item.publishedAt || item.fetchedAt;
+          return `<tr>
+            <td><div>${esc(item.title || '—')}</div><div class="detail">${esc((item.summary || '').slice(0, 140))}${(item.summary || '').length > 140 ? '…' : ''}</div></td>
+            <td class="mono">${esc(source)}</td>
+            <td>${fmtTime(time)}</td>
+            <td>${link}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="4" class="empty">No Ottawa headlines match the current filters.</td></tr>';
+      });
+      const q = ui.ottawaQ.value.trim();
+      ui.ottawaSummary.textContent = `${data.total} Ottawa headlines total — showing ${items.length}` + (q ? ` — matching “${q}”` : '') + ' — newest first';
+      ui.ottawaPageMeta.textContent = data.hasMore ? 'More headlines exist; refine the search to narrow the list.' : 'Showing the latest headlines.';
+      clearError(ui.ottawaError);
+      const now = new Date();
+      state.panel.ottawa.lastUpdated = now;
+      state.panel.ottawa.hasData = true;
+      if (items.length === 0) {
+        setPanelState('ottawa', 'empty', 'Empty — no Ottawa headlines');
+      } else {
+        setPanelState('ottawa', 'ready', `Last updated ${fmtClock(now)}`);
+      }
+    } catch (err) {
+      if (err && err.offline) {
+        setPanelState('ottawa', 'offline', 'Offline — no network');
+        showError(ui.ottawaError, err);
+      }
+      if (state.panel.ottawa.hasData) {
+        setPanelState('ottawa', 'stale', `Last updated ${fmtClock(state.panel.ottawa.lastUpdated)} — refresh failed`);
+        showError(ui.ottawaError, err);
+      } else {
+        ui.ottawaBody.innerHTML = '<tr><td colspan="4" class="empty">Query failed.</td></tr>';
+        setPanelState('ottawa', 'error', 'Error');
+        showError(ui.ottawaError, err);
+      }
+    }
+  }
+
   async function loadClusters(auto = false) {
     if (!auto) setPanelState('clusters', 'loading', 'Loading…');
     try {
@@ -2057,6 +2130,7 @@
         loadImportance(true).catch(() => {});
         loadJobs(true).catch(() => {});
         loadSports(true).catch(() => {});
+        loadOttawa(true).catch(() => {});
         checkAllSavedSearches().catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
       }, 15000);
@@ -2094,6 +2168,7 @@
     loadImportance(false).catch(() => {});
     loadJobs(false).catch(() => {});
     loadSports(false).catch(() => {});
+    loadOttawa(false).catch(() => {});
     checkAllSavedSearches().catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
     if (state.adminKey) loadPoison(false).catch(() => {});
@@ -2187,6 +2262,20 @@
     loadSports(false).catch(() => {});
   });
 
+  if (ui.ottawaForm) {
+    ui.ottawaForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadOttawa(false).catch(() => {});
+    });
+  }
+
+  if (ui.ottawaReset) {
+    ui.ottawaReset.addEventListener('click', () => {
+      ui.ottawaQ.value = '';
+      loadOttawa(false).catch(() => {});
+    });
+  }
+
   if (ui.sourcesBody) {
     ui.sourcesBody.addEventListener('click', (e) => {
       const tr = e.target && typeof e.target.closest === 'function' ? e.target.closest('tr[data-source-id]') : null;
@@ -2237,6 +2326,7 @@
     loadItems(null, null).catch(() => {});
     loadJobs().catch(() => {});
     loadSports().catch(() => {});
+    loadOttawa().catch(() => {});
     loadClusters().catch(() => {});
     loadImportance().catch(() => {});
   })();
