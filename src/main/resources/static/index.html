@@ -145,6 +145,10 @@
                 <div class="filter-actions">
                   <button class="btn" type="submit">Search jobs</button>
                   <button id="jobs-reset" class="btn btn-secondary" type="button">Reset</button>
+                  <label class="job-show-skipped" for="jobs-show-skipped">
+                    <input id="jobs-show-skipped" type="checkbox">
+                    <span id="jobs-show-skipped-label">Show skipped</span>
+                  </label>
                 </div>
               </form>
               <div id="jobs-error" class="inline-error hidden" role="alert"></div>
@@ -155,11 +159,12 @@
                       <th>Title</th>
                       <th>Source</th>
                       <th>Posted</th>
+                      <th>Track</th>
                       <th>Link</th>
                     </tr>
                   </thead>
                   <tbody id="jobs-body">
-                    <tr><td colspan="4" class="empty">Loading job postings…</td></tr>
+                    <tr><td colspan="5" class="empty">Loading job postings…</td></tr>
                   </tbody>
                 </table>
               </div>

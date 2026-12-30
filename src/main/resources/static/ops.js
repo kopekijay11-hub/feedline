@@ -3,6 +3,9 @@
 
   const CATEGORY_ORDER = ['All', 'World', 'Trading', 'Canada', 'United States', 'Europe', 'Asia-Pacific', 'Technology', 'Official Releases', 'Company News', 'Jobs', 'Sports', 'Ottawa', 'Other'];
   const JOB_FILTERS = ['All', 'Ottawa', 'Software', 'Remote'];
+  const JOB_STATE_FILTERS = ['Saved', 'Applied'];
+  const JOB_TRACKER_KEY = 'fl_job_tracker';
+  const JOB_SHOW_SKIPPED_KEY = 'fl_jobs_show_skipped';
   const JOB_FILTER_OF_SOURCE = {
     'Canada Job Bank Ottawa': 'Ottawa',
     'Canada Job Bank Software': 'Software',
@@ -63,6 +66,12 @@
     savedSearches: [],
     savedSearchStatus: {},
     savedSearchUndo: null,
+    jobTracker: {},
+    showSkippedJobs: false,
+    lastJobsFeedItems: [],
+    lastJobsFeedTotal: 0,
+    lastJobsFeedHasMore: false,
+    jobRowSnapshots: new Map(),
   };
 
   const SAVED_SEARCHES_KEY = 'fl_saved_searches';
@@ -85,6 +94,13 @@
   state.muted = readLocal('fl_muted', false);
   state.density = readLocal('fl_density', 'comfortable');
   state.streamsOn = readLocal('fl_streams', true) !== false;
+  state.showSkippedJobs = readLocal(JOB_SHOW_SKIPPED_KEY, false) === true;
+  (function initJobTrackerState() {
+    const raw = readLocal(JOB_TRACKER_KEY, {});
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      state.jobTracker = raw;
+    }
+  })();
 
   const el = (id) => document.getElementById(id);
   const ui = {
@@ -154,6 +170,8 @@
     jobsChips: el('jobs-chips'),
     jobsQ: el('jobs-q'),
     jobsReset: el('jobs-reset'),
+    jobsShowSkipped: el('jobs-show-skipped'),
+    jobsShowSkippedLabel: el('jobs-show-skipped-label'),
     jobsPageMeta: el('jobs-page-meta'),
     sportsForm: el('sports-form'),
     sportsBody: el('sports-body'),
@@ -1346,14 +1364,85 @@
     return ids;
   }
 
+  function jobItemKey(item) {
+    if (!item) return '';
+    if (item.key) return String(item.key);
+    if (item.guid) {
+      return item.sourceId != null ? `guid:${item.sourceId}:${item.guid}` : `guid:${item.guid}`;
+    }
+    if (item.link) return `link:${item.link}`;
+    if (item.id != null) return `id:${item.id}`;
+    return '';
+  }
+
+  function getJobState(key) {
+    if (!key) return null;
+    const entry = state.jobTracker[key];
+    return entry && entry.state ? entry.state : null;
+  }
+
+  function jobTrackerCounts() {
+    let saved = 0;
+    let applied = 0;
+    let skip = 0;
+    for (const entry of Object.values(state.jobTracker)) {
+      if (!entry) continue;
+      if (entry.state === 'saved') saved++;
+      else if (entry.state === 'applied') applied++;
+      else if (entry.state === 'skip') skip++;
+    }
+    return { saved, applied, skip };
+  }
+
+  function updateShowSkippedControl() {
+    const counts = jobTrackerCounts();
+    if (ui.jobsShowSkipped) {
+      ui.jobsShowSkipped.checked = !!state.showSkippedJobs;
+    }
+    if (ui.jobsShowSkippedLabel) {
+      ui.jobsShowSkippedLabel.textContent = counts.skip > 0 ? `Show skipped (${counts.skip})` : 'Show skipped';
+    }
+  }
+
+  function setJobState(key, nextState, snapshot) {
+    if (!key) return;
+    const current = getJobState(key);
+    if (current === nextState || !nextState) {
+      delete state.jobTracker[key];
+    } else {
+      const snap = snapshot || {};
+      state.jobTracker[key] = {
+        key,
+        state: nextState,
+        title: snap.title || '—',
+        source: snap.source || '—',
+        link: snap.link || '',
+        summary: snap.summary || '',
+        publishedAt: snap.publishedAt || null,
+        markedAt: new Date().toISOString(),
+      };
+    }
+    writeLocal(JOB_TRACKER_KEY, state.jobTracker);
+    renderJobsChips();
+    updateShowSkippedControl();
+  }
+
   function renderJobsChips() {
     if (!ui.jobsChips) return;
     ui.jobsChips.innerHTML = '';
-    for (const filter of JOB_FILTERS) {
+    const counts = jobTrackerCounts();
+    const filters = JOB_FILTERS.concat(JOB_STATE_FILTERS);
+    for (const filter of filters) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'chip' + (state.selectedJobFilter === filter ? ' active' : '');
-      chip.textContent = filter;
+      if (filter === 'Saved') {
+        chip.textContent = `Saved (${counts.saved})`;
+      } else if (filter === 'Applied') {
+        chip.textContent = `Applied (${counts.applied})`;
+      } else {
+        chip.textContent = filter;
+      }
       chip.dataset.jobFilter = filter;
       chip.addEventListener('click', () => {
         state.selectedJobFilter = filter;
@@ -1364,10 +1453,14 @@
     }
   }
 
+  function isJobTrackerFilter(filter) {
+    return filter === 'Saved' || filter === 'Applied';
+  }
+
   function buildJobsQuery() {
     const params = new URLSearchParams();
     const filter = state.selectedJobFilter;
-    if (filter && filter !== 'All') {
+    if (filter && filter !== 'All' && !isJobTrackerFilter(filter)) {
       const ids = jobSourceIdsForFilter(filter);
       if (ids.length) {
         params.set('sources', ids.join(','));
@@ -1384,44 +1477,127 @@
     return params;
   }
 
+  function renderJobRows(rows, emptyMessage, isTrackerView) {
+    state.jobRowSnapshots.clear();
+    const sourceNames = new Map((state.lastSources || []).map(s => [Number(s.id), s.name]));
+    const wrap = ui.jobsBody.closest('.table-wrap');
+    preserveScroll(wrap, () => {
+      ui.jobsBody.innerHTML = rows.length ? rows.map(item => {
+        const key = jobItemKey(item);
+        const source = item.source || sourceNames.get(Number(item.sourceId)) || (item.sourceId != null ? ('Source ' + item.sourceId) : '—');
+        const safeUrl = safeHttpUrl(item.link);
+        const link = item.link
+          ? (safeUrl
+              ? `<a class="link mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">open</a>`
+              : `<span class="mono">${esc(item.link)} (not a link)</span>`)
+          : '<span class="muted">—</span>';
+        const time = item.publishedAt || item.fetchedAt || item.markedAt;
+        const jobState = getJobState(key);
+        const badge = jobState
+          ? `<span class="job-state-badge" data-job-state="${esc(jobState)}">${jobState === 'saved' ? 'Saved' : jobState === 'applied' ? 'Applied' : 'Skipped'}</span>`
+          : '';
+        const markedMeta = isTrackerView && item.markedAt
+          ? `<div class="job-marked-meta">${jobState === 'applied' ? 'Applied' : 'Saved'} ${fmtTime(item.markedAt)}</div>`
+          : '';
+        const summaryText = (item.summary || '').slice(0, 140) + ((item.summary || '').length > 140 ? '…' : '');
+        const detailHtml = summaryText ? `<div class="detail">${esc(summaryText)}</div>` : '';
+        state.jobRowSnapshots.set(key, {
+          title: item.title || '—',
+          source,
+          link: item.link || '',
+          summary: item.summary || '',
+          publishedAt: item.publishedAt || item.fetchedAt || null,
+        });
+        const rowClass = jobState === 'skip' ? ' class="job-row-skipped"' : '';
+        return `<tr${rowClass}>
+          <td><div>${esc(item.title || '—')}${badge}</div>${detailHtml}${markedMeta}</td>
+          <td class="mono">${esc(source)}</td>
+          <td>${fmtTime(time)}</td>
+          <td><div class="job-actions" role="group" aria-label="Job tracking">
+            <button type="button" class="job-action-btn${jobState === 'saved' ? ' active' : ''}" data-job-action="saved" data-job-key="${esc(key)}" aria-pressed="${jobState === 'saved' ? 'true' : 'false'}">Saved</button>
+            <button type="button" class="job-action-btn${jobState === 'applied' ? ' active' : ''}" data-job-action="applied" data-job-key="${esc(key)}" aria-pressed="${jobState === 'applied' ? 'true' : 'false'}">Applied</button>
+            <button type="button" class="job-action-btn${jobState === 'skip' ? ' active' : ''}" data-job-action="skip" data-job-key="${esc(key)}" aria-pressed="${jobState === 'skip' ? 'true' : 'false'}">Skip</button>
+          </div></td>
+          <td>${link}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="5" class="empty">${esc(emptyMessage)}</td></tr>`;
+    });
+  }
+
+  function renderTrackerJobsView() {
+    const targetState = state.selectedJobFilter === 'Applied' ? 'applied' : 'saved';
+    const qRaw = ui.jobsQ.value.trim();
+    const q = qRaw.toLowerCase();
+    const allInState = Object.values(state.jobTracker)
+      .filter(entry => entry && entry.state === targetState)
+      .sort((a, b) => String(b.markedAt || '').localeCompare(String(a.markedAt || '')));
+    const filtered = q
+      ? allInState.filter(entry => {
+          const hay = `${entry.title || ''} ${entry.source || ''} ${entry.link || ''}`.toLowerCase();
+          return hay.includes(q);
+        })
+      : allInState;
+    const emptyMsg = allInState.length === 0
+      ? `No ${targetState} job postings yet. Use ${state.selectedJobFilter} on any posting to track it here.`
+      : `No ${targetState} job postings match “${qRaw}”.`;
+    renderJobRows(filtered, emptyMsg, true);
+    ui.jobsSummary.textContent = `${allInState.length} ${targetState} job postings` + (qRaw ? ` — showing ${filtered.length} matching “${qRaw}”` : '') + ' — newest marked first';
+    ui.jobsPageMeta.textContent = 'Stored locally in this browser (persists even after postings expire from the feed).';
+    clearError(ui.jobsError);
+    const now = new Date();
+    state.panel.jobs.lastUpdated = now;
+    state.panel.jobs.hasData = true;
+    if (filtered.length === 0) {
+      setPanelState('jobs', 'empty', `Empty — no ${targetState} postings`);
+    } else {
+      setPanelState('jobs', 'ready', `Showing ${filtered.length} ${targetState}`);
+    }
+  }
+
+  function renderFeedJobsView() {
+    const items = state.lastJobsFeedItems || [];
+    const visibleItems = state.showSkippedJobs
+      ? items
+      : items.filter(item => getJobState(jobItemKey(item)) !== 'skip');
+    const skippedCount = items.length - visibleItems.length;
+    const emptyMsg = items.length > 0 && skippedCount === items.length
+      ? 'All matching job postings are skipped. Turn on "Show skipped" to view them.'
+      : 'No job postings match the current filters.';
+    renderJobRows(visibleItems, emptyMsg, false);
+    const q = ui.jobsQ.value.trim();
+    const filter = state.selectedJobFilter;
+    ui.jobsSummary.textContent = `${state.lastJobsFeedTotal} job postings total — showing ${visibleItems.length}`
+      + (skippedCount > 0 ? ` (${skippedCount} skipped hidden)` : '')
+      + (q ? ` — matching “${q}”` : '')
+      + (filter && filter !== 'All' ? ` — filter “${filter}”` : '')
+      + ' — newest first';
+    ui.jobsPageMeta.textContent = state.lastJobsFeedHasMore
+      ? 'More postings exist; refine the search or filter to narrow the list.'
+      : 'Showing the latest postings.';
+    clearError(ui.jobsError);
+    const now = new Date();
+    state.panel.jobs.lastUpdated = now;
+    state.panel.jobs.hasData = true;
+    if (visibleItems.length === 0) {
+      setPanelState('jobs', 'empty', 'Empty — no job postings');
+    } else {
+      setPanelState('jobs', 'ready', `Last updated ${fmtClock(now)}`);
+    }
+  }
+
   async function loadJobs(auto = false) {
+    if (isJobTrackerFilter(state.selectedJobFilter)) {
+      renderTrackerJobsView();
+      return;
+    }
     if (!auto) setPanelState('jobs', 'loading', 'Loading…');
     try {
       const data = await fetchJson('/api/v1/items?' + buildJobsQuery().toString());
       const items = Array.isArray(data.items) ? data.items : [];
-      const sourceNames = new Map((state.lastSources || []).map(s => [Number(s.id), s.name]));
-      const wrap = ui.jobsBody.closest('.table-wrap');
-      preserveScroll(wrap, () => {
-        ui.jobsBody.innerHTML = items.length ? items.map(item => {
-          const safeUrl = safeHttpUrl(item.link);
-          const link = item.link
-            ? (safeUrl
-                ? `<a class="link mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">open</a>`
-                : `<span class="mono">${esc(item.link)} (not a link)</span>`)
-            : '<span class="muted">—</span>';
-          const source = sourceNames.get(Number(item.sourceId)) || ('Source ' + item.sourceId);
-          const time = item.publishedAt || item.fetchedAt;
-          return `<tr>
-            <td><div>${esc(item.title || '—')}</div><div class="detail">${esc((item.summary || '').slice(0, 140))}${(item.summary || '').length > 140 ? '…' : ''}</div></td>
-            <td class="mono">${esc(source)}</td>
-            <td>${fmtTime(time)}</td>
-            <td>${link}</td>
-          </tr>`;
-        }).join('') : '<tr><td colspan="4" class="empty">No job postings match the current filters.</td></tr>';
-      });
-      const q = ui.jobsQ.value.trim();
-      const filter = state.selectedJobFilter;
-      ui.jobsSummary.textContent = `${data.total} job postings total — showing ${items.length}` + (q ? ` — matching “${q}”` : '') + (filter && filter !== 'All' ? ` — filter “${filter}”` : '') + ' — newest first';
-      ui.jobsPageMeta.textContent = data.hasMore ? 'More postings exist; refine the search or filter to narrow the list.' : 'Showing the latest postings.';
-      clearError(ui.jobsError);
-      const now = new Date();
-      state.panel.jobs.lastUpdated = now;
-      state.panel.jobs.hasData = true;
-      if (items.length === 0) {
-        setPanelState('jobs', 'empty', 'Empty — no job postings');
-      } else {
-        setPanelState('jobs', 'ready', `Last updated ${fmtClock(now)}`);
-      }
+      state.lastJobsFeedItems = items;
+      state.lastJobsFeedTotal = data.total != null ? data.total : items.length;
+      state.lastJobsFeedHasMore = !!data.hasMore;
+      renderFeedJobsView();
     } catch (err) {
       if (err && err.offline) {
         setPanelState('jobs', 'offline', 'Offline — no network');
@@ -1431,7 +1607,7 @@
         setPanelState('jobs', 'stale', `Last updated ${fmtClock(state.panel.jobs.lastUpdated)} — refresh failed`);
         showError(ui.jobsError, err);
       } else {
-        ui.jobsBody.innerHTML = '<tr><td colspan="4" class="empty">Query failed.</td></tr>';
+        ui.jobsBody.innerHTML = '<tr><td colspan="5" class="empty">Query failed.</td></tr>';
         setPanelState('jobs', 'error', 'Error');
         showError(ui.jobsError, err);
       }
@@ -2250,6 +2426,38 @@
     loadJobs(false).catch(() => {});
   });
 
+  if (ui.jobsShowSkipped) {
+    ui.jobsShowSkipped.addEventListener('change', () => {
+      state.showSkippedJobs = !!ui.jobsShowSkipped.checked;
+      writeLocal(JOB_SHOW_SKIPPED_KEY, state.showSkippedJobs);
+      if (isJobTrackerFilter(state.selectedJobFilter)) {
+        renderTrackerJobsView();
+      } else {
+        renderFeedJobsView();
+      }
+    });
+  }
+
+  if (ui.jobsBody) {
+    ui.jobsBody.addEventListener('click', (e) => {
+      const target = e.target;
+      const btn = target && target.closest
+        ? target.closest('[data-job-action]')
+        : (target && target.dataset && target.dataset.jobAction ? target : null);
+      if (!btn) return;
+      const action = btn.dataset.jobAction;
+      const key = btn.dataset.jobKey;
+      if (!action || !key) return;
+      const snap = state.jobRowSnapshots.get(key) || state.jobTracker[key];
+      setJobState(key, action, snap);
+      if (isJobTrackerFilter(state.selectedJobFilter)) {
+        renderTrackerJobsView();
+      } else {
+        renderFeedJobsView();
+      }
+    });
+  }
+
   ui.sportsForm.addEventListener('submit', (e) => {
     e.preventDefault();
     loadSports(false).catch(() => {});
@@ -2321,6 +2529,7 @@
     renderSourcePicker();
     renderChips();
     renderJobsChips();
+    updateShowSkippedControl();
     renderSportsChips();
     updateOverallStatus();
     loadItems(null, null).catch(() => {});
