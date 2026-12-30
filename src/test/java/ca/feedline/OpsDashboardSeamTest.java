@@ -128,12 +128,14 @@ class OpsDashboardSeamTest {
     }
 
     @Test
-    void mostPublishedPanelAndImportanceAssetsPresent() throws Exception {
+    void importanceAssetsPresentAndMostPublishedAbsent() throws Exception {
         String html = mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(html).contains("Most published");
-        assertThat(html).contains("id=\"published-body\"");
+        assertThat(html).doesNotContain("Most published");
+        assertThat(html).doesNotContain("data-panel=\"published\"");
+        assertThat(html).doesNotContain("id=\"published-body\"");
+        assertThat(html).doesNotContain("sort=published");
         assertThat(html).contains("data-sort=\"importanceScore\"");
         assertThat(html).contains("Top stories — same story, many sources");
 
@@ -141,33 +143,31 @@ class OpsDashboardSeamTest {
         int sportsPanel = html.indexOf("data-panel=\"sports\"");
         int jobsPanel = html.indexOf("data-panel=\"jobs\"");
         int importancePanel = html.indexOf("data-panel=\"importance\"");
-        int publishedPanel = html.indexOf("data-panel=\"published\"");
         int explorerPanel = html.indexOf("data-panel=\"items\"");
         int officialsPanel = html.indexOf("data-panel=\"officials\"");
         int subscribePanel = html.indexOf("data-panel=\"subscribe\"");
         assertThat(topStoriesPanel).isGreaterThanOrEqualTo(0);
         // Top Stories first, Sports directly under it, Jobs directly under Sports,
-        // then existing middle sections, Explorer moved down directly above Official Releases.
+        // then importance, Explorer moved down directly above Official Releases.
         assertThat(sportsPanel).isGreaterThan(topStoriesPanel);
         assertThat(jobsPanel).isGreaterThan(sportsPanel);
         assertThat(importancePanel).isGreaterThan(jobsPanel);
-        assertThat(publishedPanel).isGreaterThan(importancePanel);
-        assertThat(explorerPanel).isGreaterThan(publishedPanel);
+        assertThat(explorerPanel).isGreaterThan(importancePanel);
         assertThat(officialsPanel).isGreaterThan(explorerPanel);
         assertThat(subscribePanel).isGreaterThan(officialsPanel);
 
         String js = mockMvc.perform(get("/ops.js"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(js).contains("sort=published");
-        assertThat(js).contains("loadPublished");
+        assertThat(js).doesNotContain("sort=published");
+        assertThat(js).doesNotContain("loadPublished");
         assertThat(js).contains("importanceScore");
         assertThat(js).contains("/api/v1/clusters?sinceHours=48&sort=recent");
         assertThat(js).contains("/api/v1/clusters?sinceHours=48&sort=importance");
         int importanceLoader = js.indexOf("async function loadImportance");
         assertThat(importanceLoader).isGreaterThanOrEqualTo(0);
         assertThat(js.indexOf("sort=recent")).isLessThan(importanceLoader);
-        assertThat(js.substring(importanceLoader, js.indexOf("async function loadPublished")))
+        assertThat(js.substring(importanceLoader, js.indexOf("function applyDensity")))
                 .contains("importanceScore");
     }
 

@@ -76,21 +76,20 @@ class DashboardUxSeamTest {
         int sports = html.indexOf("data-panel=\"sports\"");
         int jobs = html.indexOf("data-panel=\"jobs\"");
         int importance = html.indexOf("data-panel=\"importance\"");
-        int published = html.indexOf("data-panel=\"published\"");
         int items = html.indexOf("data-panel=\"items\"");
         int officials = html.indexOf("data-panel=\"officials\"");
         int subscribe = html.indexOf("data-panel=\"subscribe\"");
         int adminPanel = html.indexOf("data-panel=\"admin\"");
         int opsControls = html.indexOf("id=\"ops-controls\"");
+        assertThat(html).doesNotContain("data-panel=\"published\"");
         assertThat(topbar).isLessThan(statusStrip);
         assertThat(statusStrip).isLessThan(reader);
         // Top Stories first, Sports directly under it, Jobs directly under Sports,
-        // then existing middle sections, Explorer moved down directly above Official Releases.
+        // then importance, Explorer moved down directly above Official Releases.
         assertThat(clusters).isLessThan(sports);
         assertThat(sports).isLessThan(jobs);
         assertThat(jobs).isLessThan(importance);
-        assertThat(importance).isLessThan(published);
-        assertThat(published).isLessThan(items);
+        assertThat(importance).isLessThan(items);
         assertThat(items).isLessThan(officials);
         assertThat(officials).isLessThan(subscribe);
         assertThat(opsControls).isGreaterThan(subscribe);

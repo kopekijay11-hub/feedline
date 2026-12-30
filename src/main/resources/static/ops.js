@@ -42,7 +42,6 @@
       items: { lastUpdated: null, hasData: false },
       clusters: { lastUpdated: null, hasData: false },
       importance: { lastUpdated: null, hasData: false },
-      published: { lastUpdated: null, hasData: false },
       jobs: { lastUpdated: null, hasData: false },
       sports: { lastUpdated: null, hasData: false },
       admin: { lastUpdated: null, hasData: false },
@@ -51,8 +50,8 @@
     expandedItem: null,
     topStories: false,
     clusterMembersCache: new Map(),
-    clusterSort: { clusters: null, importance: null, published: null },
-    lastClusters: { clusters: [], importance: [], published: [] },
+    clusterSort: { clusters: null, importance: null },
+    lastClusters: { clusters: [], importance: [] },
     muted: false,
     density: 'comfortable',
     streamsOn: true,
@@ -123,10 +122,6 @@
     importanceState: el('importance-state'),
     importanceSummary: el('importance-summary'),
     importanceError: el('importance-error'),
-    publishedBody: el('published-body'),
-    publishedState: el('published-state'),
-    publishedSummary: el('published-summary'),
-    publishedError: el('published-error'),
     itemsPageMeta: el('items-page-meta'),
     itemsPrev: el('items-prev'),
     itemsNext: el('items-next'),
@@ -1261,7 +1256,7 @@
     }
   }
 
-  // Shared renderer for the three cluster tables (Top Stories / importance / Most Published).
+  // Shared renderer for the two cluster tables (Top Stories / importance).
   // `panel` keys state.clusterSort / state.lastClusters / state.panel. `hasScore` renders the
   // Score cell (importance panel only). Default server order is preserved until a header is clicked.
   function renderClusterTable(panel, clusters, tbody, stateEl, summaryEl, errorEl, hasScore) {
@@ -1309,7 +1304,7 @@
     } else {
       setPanelState(panel, 'ready', `Last updated ${fmtClock(now)} — ${ordered.length} clusters`);
     }
-    const sortName = panel === 'importance' ? 'importance' : panel === 'published' ? 'published' : 'recent';
+    const sortName = panel === 'importance' ? 'importance' : 'recent';
     if (summaryEl) summaryEl.textContent = `GET /api/v1/clusters?sinceHours=48&sort=${sortName}`;
   }
 
@@ -1348,9 +1343,9 @@
   }
 
   function updateSortArrows() {
-    ['clusters', 'importance', 'published'].forEach(panel => {
+    ['clusters', 'importance'].forEach(panel => {
       const sort = state.clusterSort[panel];
-      const tbody = panel === 'clusters' ? ui.clustersBody : panel === 'importance' ? ui.importanceBody : ui.publishedBody;
+      const tbody = panel === 'clusters' ? ui.clustersBody : ui.importanceBody;
       const table = tbody.closest('table');
       if (!table) return;
       table.querySelectorAll('th.sortable').forEach(th => {
@@ -1373,48 +1368,21 @@
     if (!th) return;
     const panel = th.closest('[data-panel]')?.dataset.panel;
     const field = th.dataset.sort;
-    if (!panel || !field || !['clusters', 'importance', 'published'].includes(panel)) return;
+    if (!panel || !field || !['clusters', 'importance'].includes(panel)) return;
     e.preventDefault();
     const cur = state.clusterSort[panel];
     const dir = (cur && cur.field === field) ? (cur.dir === 'asc' ? 'desc' : 'asc') : defaultSortDir(field);
     state.clusterSort[panel] = { field, dir };
     const clusters = state.lastClusters[panel] || [];
-    const tbody = panel === 'clusters' ? ui.clustersBody : panel === 'importance' ? ui.importanceBody : ui.publishedBody;
-    const stateEl = panel === 'clusters' ? ui.clustersState : panel === 'importance' ? ui.importanceState : ui.publishedState;
-    const summaryEl = panel === 'clusters' ? ui.clustersSummary : panel === 'importance' ? ui.importanceSummary : ui.publishedSummary;
-    const errorEl = panel === 'clusters' ? ui.clustersError : panel === 'importance' ? ui.importanceError : ui.publishedError;
+    const tbody = panel === 'clusters' ? ui.clustersBody : ui.importanceBody;
+    const stateEl = panel === 'clusters' ? ui.clustersState : ui.importanceState;
+    const summaryEl = panel === 'clusters' ? ui.clustersSummary : ui.importanceSummary;
+    const errorEl = panel === 'clusters' ? ui.clustersError : ui.importanceError;
     const hasScore = panel === 'importance';
     const sorted = sortClusters([...clusters], field, dir);
     renderClusterTable(panel, sorted, tbody, stateEl, summaryEl, errorEl, hasScore);
     state.lastClusters[panel] = sorted;
     updateSortArrows();
-  }
-
-  async function loadPublished(auto = false) {
-    if (!auto) setPanelState('published', 'loading', 'Loading…');
-    try {
-      const data = await fetchJson('/api/v1/clusters?sinceHours=48&sort=published');
-      const clusters = Array.isArray(data) ? data : [];
-      state.lastClusters.published = clusters;
-      state.clusterSort.published = null;
-      renderClusterTable('published', clusters, ui.publishedBody, ui.publishedState, ui.publishedSummary, ui.publishedError, false);
-      return true;
-    } catch (err) {
-      if (err && err.offline) {
-        setPanelState('published', 'offline', 'Offline — no network');
-        showError(ui.publishedError, err);
-        throw err;
-      }
-      if (state.panel.published.hasData) {
-        setPanelState('published', 'stale', `Last updated ${fmtClock(state.panel.published.lastUpdated)} — refresh failed`);
-        showError(ui.publishedError, err);
-      } else {
-        ui.publishedBody.innerHTML = '<tr><td colspan="5" class="empty">Failed to load clusters.</td></tr>';
-        setPanelState('published', 'error', 'Error');
-        showError(ui.publishedError, err);
-      }
-      throw err;
-    }
   }
 
   function applyDensity() {
@@ -1745,7 +1713,6 @@
         loadHealth(true).catch(() => {});
         loadClusters(true).catch(() => {});
         loadImportance(true).catch(() => {});
-        loadPublished(true).catch(() => {});
         loadJobs(true).catch(() => {});
         loadSports(true).catch(() => {});
         if (state.adminKey && !adminFocused && !state.adminBusy) loadPoison(true).catch(() => {});
@@ -1782,7 +1749,6 @@
     loadHealth(false).catch(() => {});
     loadClusters(false).catch(() => {});
     loadImportance(false).catch(() => {});
-    loadPublished(false).catch(() => {});
     loadJobs(false).catch(() => {});
     loadSports(false).catch(() => {});
     if (state.itemsLastQuery) loadItems(state.itemsLastQuery.cursor, null).catch(() => {});
@@ -1928,6 +1894,5 @@
     loadSports().catch(() => {});
     loadClusters().catch(() => {});
     loadImportance().catch(() => {});
-    loadPublished().catch(() => {});
   })();
   })();
