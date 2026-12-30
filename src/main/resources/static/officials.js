@@ -97,7 +97,7 @@
         var jobs = SOURCES.map(function (name) {
           var id = byName[name];
           if (id == null) return Promise.resolve({ name: name, item: null, missing: true });
-          return getJson('/api/v1/items?sources=' + id + '&size=1&sort=recent')
+          return getJson('/api/v1/items?sources=' + id + '&size=1&sort=published')
             .then(function (data) {
               var items = Array.isArray(data.items) ? data.items : [];
               return { name: name, item: items.length ? items[0] : null };

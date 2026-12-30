@@ -135,7 +135,8 @@ class OpsDashboardSeamTest {
         assertThat(html).doesNotContain("Most published");
         assertThat(html).doesNotContain("data-panel=\"published\"");
         assertThat(html).doesNotContain("id=\"published-body\"");
-        assertThat(html).doesNotContain("sort=published");
+        assertThat(html).doesNotContain("clusters?sinceHours=48&amp;sort=published");
+        assertThat(html).doesNotContain("clusters?sinceHours=48&sort=published");
         assertThat(html).contains("data-sort=\"importanceScore\"");
         assertThat(html).contains("Top stories — same story, many sources");
 

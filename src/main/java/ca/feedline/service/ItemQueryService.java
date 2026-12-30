@@ -176,18 +176,9 @@ public class ItemQueryService {
         if (effective.size() > 50) {
             throw new IllegalArgumentException("too many source ids (max 50)");
         }
-        boolean ranked;
-        if (sort == null) {
-            ranked = false;
-        } else if (sort.equals("recent")) {
-            ranked = false;
-        } else if (sort.equals("top")) {
-            ranked = true;
-        } else {
-            throw new IllegalArgumentException("invalid sort value: " + sort);
-        }
+        SortMode sortMode = parseSortMode(sort);
         int size = requestedSize <= 0 ? itemsConfig.getDefaultPageSize() : Math.min(requestedSize, itemsConfig.getMaxPageSize());
-        Cursor c = decodeCursor(cursor, ranked);
+        Cursor c = decodeCursor(cursor, sortMode);
 
         StringBuilder where = new StringBuilder("WHERE 1=1");
         if (!effective.isEmpty()) {
@@ -228,7 +219,7 @@ public class ItemQueryService {
 
         // page query
         StringBuilder pageSql;
-        if (ranked) {
+        if (sortMode == SortMode.TOP) {
             pageSql = new StringBuilder(
                     "SELECT i.id, i.source_id, i.guid, i.link, i.title, i.summary, i.published_at, i.fetched_at, scm.cluster_id, COALESCE(cs.cnt, 1) "
                             + "FROM items i LEFT JOIN story_cluster_members scm ON scm.item_id = i.id "
@@ -239,6 +230,19 @@ public class ItemQueryService {
                 pageSql.append(" AND (COALESCE(cs.cnt, 1) < :cs OR (COALESCE(cs.cnt, 1) = :cs AND i.fetched_at < :cf) OR (COALESCE(cs.cnt, 1) = :cs AND i.fetched_at = :cf AND i.id < :ci))");
             }
             pageSql.append(" ORDER BY COALESCE(cs.cnt, 1) DESC, i.fetched_at DESC, i.id DESC LIMIT :limit");
+        } else if (sortMode == SortMode.PUBLISHED) {
+            pageSql = new StringBuilder(
+                    "SELECT i.id, i.source_id, i.guid, i.link, i.title, i.summary, i.published_at, i.fetched_at, scm.cluster_id "
+                            + "FROM items i LEFT JOIN story_cluster_members scm ON scm.item_id = i.id "
+                            + qualifyPageWhere(where));
+            if (c != null) {
+                if (c.publishedAt() != null) {
+                    pageSql.append(" AND (i.published_at < :cp OR (i.published_at = :cp AND (i.fetched_at < :cf OR (i.fetched_at = :cf AND i.id < :ci))) OR i.published_at IS NULL)");
+                } else {
+                    pageSql.append(" AND (i.published_at IS NULL AND (i.fetched_at < :cf OR (i.fetched_at = :cf AND i.id < :ci)))");
+                }
+            }
+            pageSql.append(" ORDER BY i.published_at DESC NULLS LAST, i.fetched_at DESC, i.id DESC LIMIT :limit");
         } else {
             pageSql = new StringBuilder(
                     "SELECT i.id, i.source_id, i.guid, i.link, i.title, i.summary, i.published_at, i.fetched_at, scm.cluster_id "
@@ -252,8 +256,11 @@ public class ItemQueryService {
         Query pageQuery = entityManager.createNativeQuery(pageSql.toString());
         bindParams(pageQuery, effective, q, from, to, fetchedFrom, fetchedTo, c, qTsq);
         if (c != null) {
-            if (ranked && c.effectiveSize() != null) {
+            if (sortMode == SortMode.TOP && c.effectiveSize() != null) {
                 pageQuery.setParameter("cs", c.effectiveSize());
+            }
+            if (sortMode == SortMode.PUBLISHED && c.publishedAt() != null) {
+                pageQuery.setParameter("cp", c.publishedAt());
             }
             pageQuery.setParameter("cf", c.fetchedAt());
             pageQuery.setParameter("ci", c.id());
@@ -285,9 +292,11 @@ public class ItemQueryService {
         String nextCursor = null;
         if (hasMore && !items.isEmpty()) {
             ItemDto last = items.get(items.size() - 1);
-            if (ranked) {
+            if (sortMode == SortMode.TOP) {
                 int eff = (last.clusterSize() == null) ? 1 : last.clusterSize();
                 nextCursor = encodeCursor(eff, last.fetchedAt(), last.id());
+            } else if (sortMode == SortMode.PUBLISHED) {
+                nextCursor = encodePublishedCursor(last.publishedAt(), last.fetchedAt(), last.id());
             } else {
                 nextCursor = encodeCursor(last.fetchedAt(), last.id());
             }
@@ -433,28 +442,50 @@ public class ItemQueryService {
         return Instant.parse(o.toString());
     }
 
-    private Cursor decodeCursor(String cursor, boolean ranked) {
+    private static SortMode parseSortMode(String sort) {
+        if (sort == null || sort.equals("recent")) {
+            return SortMode.RECENT;
+        }
+        if (sort.equals("top")) {
+            return SortMode.TOP;
+        }
+        if (sort.equals("published")) {
+            return SortMode.PUBLISHED;
+        }
+        throw new IllegalArgumentException("invalid sort value: " + sort);
+    }
+
+    private Cursor decodeCursor(String cursor, SortMode sortMode) {
         if (cursor == null || cursor.isBlank()) {
             return null;
         }
         try {
             String decoded = new String(Base64.getUrlDecoder().decode(cursor), java.nio.charset.StandardCharsets.UTF_8);
             String[] parts = decoded.split("\\|", -1);
-            if (ranked) {
+            if (sortMode == SortMode.TOP) {
                 if (parts.length != 3) {
                     throw new IllegalArgumentException("bad cursor");
                 }
                 int eff = Integer.parseInt(parts[0]);
                 Instant ts = Instant.parse(parts[1]);
                 long id = Long.parseLong(parts[2]);
-                return new Cursor(ts, id, eff);
+                return new Cursor(ts, id, eff, null);
+            }
+            if (sortMode == SortMode.PUBLISHED) {
+                if (parts.length != 4 || !"pub".equals(parts[0])) {
+                    throw new IllegalArgumentException("bad cursor");
+                }
+                Instant pub = parts[1].isEmpty() ? null : Instant.parse(parts[1]);
+                Instant fetched = Instant.parse(parts[2]);
+                long id = Long.parseLong(parts[3]);
+                return new Cursor(fetched, id, null, pub);
             }
             if (parts.length != 2) {
                 throw new IllegalArgumentException("bad cursor");
             }
             Instant ts = Instant.parse(parts[0]);
             long id = Long.parseLong(parts[1]);
-            return new Cursor(ts, id, null);
+            return new Cursor(ts, id, null, null);
         } catch (IllegalArgumentException | DateTimeException e) {
             throw new IllegalArgumentException("malformed cursor");
         }
@@ -472,6 +503,17 @@ public class ItemQueryService {
                 .encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
-    private record Cursor(Instant fetchedAt, long id, Integer effectiveSize) {
+    private String encodePublishedCursor(Instant publishedAt, Instant fetchedAt, Long id) {
+        String pub = publishedAt == null ? "" : publishedAt.toString();
+        String raw = "pub|" + pub + "|" + fetchedAt.toString() + "|" + id;
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private enum SortMode {
+        RECENT, TOP, PUBLISHED
+    }
+
+    private record Cursor(Instant fetchedAt, long id, Integer effectiveSize, Instant publishedAt) {
     }
 }

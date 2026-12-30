@@ -66,7 +66,7 @@ public class ItemsController {
             @Parameter(description = "Opaque keyset cursor from a previous page") @RequestParam(name = "cursor", required = false) String cursor,
             @Parameter(description = "Page size (max feed.items.max-page-size, default feed.items.default-page-size)")
             @RequestParam(name = "size", required = false) Integer size,
-            @Parameter(description = "Sort order: recent (default) or top") @RequestParam(name = "sort", required = false) String sort,
+            @Parameter(description = "Sort order: recent (default, fetched_at DESC), published (published_at DESC NULLS LAST, then fetched_at DESC), or top (cluster size DESC)") @RequestParam(name = "sort", required = false) String sort,
             @Parameter(description = "Additive source-category filter (for example Jobs); cannot be combined with source/sources")
             @RequestParam(name = "category", required = false) String category) {
         int pageSize = (size == null) ? itemsConfig.getDefaultPageSize() : size;
