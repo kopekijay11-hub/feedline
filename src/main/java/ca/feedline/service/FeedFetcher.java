@@ -148,6 +148,75 @@ public class FeedFetcher {
         return result;
     }
 
+    /**
+     * Outcome of a binary fetch (such as a radar GIF).
+     */
+    public record BinaryFetchResult(int httpCode, byte[] content, String usedUrl, String contentType) {
+        public BinaryFetchResult {
+            content = content == null ? null : content.clone();
+        }
+
+        @Override
+        public byte[] content() {
+            return content == null ? null : content.clone();
+        }
+
+        public boolean ok() {
+            return httpCode >= 200 && httpCode < 300 && content != null;
+        }
+    }
+
+    /**
+     * Fetch binary content (e.g., radar imagery) while enforcing URL safety,
+     * robots.txt, and per-host politeness.
+     */
+    public BinaryFetchResult fetchBytes(String url) {
+        URI uri;
+        try {
+            uri = URI.create(url);
+            urlSafety.validate(uri);
+        } catch (IllegalArgumentException | UrlSafety.UnsafeUrlException e) {
+            log.warn("Unsafe or invalid binary URL {}: {}", url, e.getMessage());
+            return new BinaryFetchResult(0, null, url, null);
+        }
+        String origin = FeedFetchConfig.originOf(uri);
+        if (origin == null || !checkRobotsAllowed(origin, uri.getPath())) {
+            log.info("Binary fetch {} disallowed by robots.txt or invalid origin", url);
+            return new BinaryFetchResult(0, null, url, null);
+        }
+        enforcePerHostInterval(origin);
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(uri)
+                    .timeout(config.readTimeout())
+                    .header("User-Agent", buildUserAgent())
+                    .header("Accept", "image/gif, image/png, */*")
+                    .GET()
+                    .build();
+            HttpResponse<InputStream> response = httpClient.send(request, this::checkRobotsForHop);
+            int statusCode = response.statusCode();
+            try (InputStream body = response.body()) {
+                if (statusCode >= 200 && statusCode < 300) {
+                    java.util.Optional<byte[]> bytes = readBodyBytesWithLimit(body,
+                            response.headers().firstValue("Content-Encoding").orElse(null));
+                    if (bytes.isEmpty()) {
+                        return new BinaryFetchResult(413, null, uri.toString(), null);
+                    }
+                    String contentType = response.headers().firstValue("Content-Type").orElse(null);
+                    return new BinaryFetchResult(statusCode, bytes.get(), uri.toString(), contentType);
+                }
+                drainBounded(body);
+                return new BinaryFetchResult(statusCode, null, uri.toString(), null);
+            }
+        } catch (RobotsDisallowedException e) {
+            log.info("Binary fetch {} disallowed by robots.txt during fetch", uri);
+            return new BinaryFetchResult(0, null, uri.toString(), null);
+        } catch (Exception e) {
+            log.warn("Binary fetch failed for {}: {}", uri, e.getMessage());
+            return new BinaryFetchResult(0, null, uri.toString(), null);
+        }
+    }
+
     private boolean checkRobotsAllowed(String origin, String path) {
         try {
             RobotsTxtParser.RobotsRules rules = robotsParser.getRules(origin);
@@ -355,8 +424,13 @@ public class FeedFetcher {
     }
 
     private String readBodyWithLimit(InputStream body, String contentType, String contentEncoding) {
+        java.util.Optional<byte[]> bytes = readBodyBytesWithLimit(body, contentEncoding);
+        return bytes.map(b -> new String(b, charsetOf(contentType, b))).orElse(null);
+    }
+
+    private java.util.Optional<byte[]> readBodyBytesWithLimit(InputStream body, String contentEncoding) {
         if (body == null) {
-            return "";
+            return java.util.Optional.of(new byte[0]);
         }
         InputStream source = body;
         if (contentEncoding != null) {
@@ -369,7 +443,7 @@ public class FeedFetcher {
                 }
             } catch (IOException e) {
                 log.error("Error opening decompressed response body: {}", e.getMessage());
-                return null;
+                return java.util.Optional.empty();
             }
         }
         try {
@@ -382,15 +456,14 @@ public class FeedFetcher {
                 totalRead += read;
                 if (totalRead > config.maxBodyBytes()) {
                     log.warn("Body exceeds maximum size of {} bytes, aborting", config.maxBodyBytes());
-                    return null;
+                    return java.util.Optional.empty();
                 }
                 output.write(buffer, 0, read);
             }
-            byte[] bytes = output.toByteArray();
-            return new String(bytes, charsetOf(contentType, bytes));
+            return java.util.Optional.of(output.toByteArray());
         } catch (IOException e) {
             log.error("Error reading response body: {}", e.getMessage());
-            return null;
+            return java.util.Optional.empty();
         } finally {
             if (source != body) {
                 try {

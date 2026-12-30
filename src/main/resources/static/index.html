@@ -175,17 +175,22 @@
               <div class="panel-head">
                 <div>
                   <p class="eyebrow">Weather</p>
-                  <h2 id="weather-title">Ottawa Weather</h2>
-                  <p class="panel-help">Ottawa conditions and forecast from Environment and Climate Change Canada (weather.gc.ca), refreshed server-side. Times are shown in America/Toronto.</p>
+                  <h2 id="weather-title">Weather</h2>
+                  <p class="panel-help">Local &amp; National conditions and radar from Environment and Climate Change Canada (weather.gc.ca); World from MET Norway (CC BY 4.0). Times in America/Toronto.</p>
                 </div>
                 <div class="panel-meta">
                   <span id="weather-state" class="panel-state state-empty" role="status">Empty</span>
                   <span id="weather-updated" class="muted">Not loaded</span>
                 </div>
               </div>
+              <div class="weather-tabs" role="tablist" aria-label="Weather scope">
+                <button type="button" class="weather-tab active" role="tab" aria-selected="true" data-weather-tab="local">Local</button>
+                <button type="button" class="weather-tab" role="tab" aria-selected="false" data-weather-tab="national">National</button>
+                <button type="button" class="weather-tab" role="tab" aria-selected="false" data-weather-tab="world">World</button>
+              </div>
               <div id="weather-error" class="inline-error hidden" role="alert"></div>
               <div id="weather-body" class="weather-body">
-                <div class="empty">Loading Ottawa weather…</div>
+                <div class="empty">Loading weather…</div>
               </div>
             </section>
 

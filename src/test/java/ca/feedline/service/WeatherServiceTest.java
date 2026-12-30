@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -164,5 +166,98 @@ class WeatherServiceTest {
         WeatherService.WeatherResponse w = service.current();
         assertThat(w.stale()).isFalse();
         assertThat(w.current().temperatureC()).isEqualTo(-2.8);
+    }
+
+    @Test
+    void worldMetNorwayFixtureParsesIntoCurrentAndDays() throws Exception {
+        String nyUrl = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=40.7128&lon=-74.0060";
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(nyUrl), isNull(), isNull())).thenReturn(
+                new FeedFetchResult(200, fixture("met-no-newyork-fixture.json"), nyUrl));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+
+        WeatherService.WeatherResponse ny = service.current("newyork");
+        assertThat(ny.stale()).isFalse();
+        assertThat(ny.location()).isEqualTo("New York");
+        assertThat(ny.source()).contains("MET Norway");
+        assertThat(ny.current()).isNotNull();
+        assertThat(ny.current().temperatureC()).isEqualTo(2.0);
+        assertThat(ny.current().condition()).isEqualTo("Sleet");
+        assertThat(ny.current().wind()).isEqualTo("NW 13 km/h");
+        assertThat(ny.current().humidity()).isEqualTo("85 %");
+        assertThat(ny.today()).isNotNull();
+        assertThat(ny.today().highC()).isEqualTo(5);
+        assertThat(ny.today().lowC()).isEqualTo(2);
+        assertThat(ny.nextDays()).hasSize(3);
+    }
+
+    @Test
+    void nationalTierReturnsAllowlistedCitiesWithAlertCounts() throws Exception {
+        String torontoUrl = "https://weather.gc.ca/rss/weather/43.7_-79.4_e.xml";
+        String xml = fixture("ottawa-atom-fixture.xml")
+                .replace("<title>No watches or warnings in effect, Ottawa</title>",
+                        "<title>Snowfall Warning, Toronto</title>")
+                .replace("<summary type=\"html\">No watches or warnings in effect.</summary>",
+                        "<summary type=\"html\">15 cm expected.</summary>");
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(anyString(), any(), any())).thenReturn(
+                new FeedFetchResult(503, null, "https://weather.gc.ca/rss/weather/mock"));
+        when(fetcher.fetch(eq(torontoUrl), isNull(), isNull())).thenReturn(
+                new FeedFetchResult(200, xml, torontoUrl));
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+
+        WeatherService.TierWeatherResponse nat = service.tier("national");
+        assertThat(nat.tier()).isEqualTo("national");
+        assertThat(nat.areas()).hasSize(8);
+        WeatherService.AreaSummary toronto = nat.areas().stream()
+                .filter(a -> "toronto".equals(a.id())).findFirst().orElseThrow();
+        assertThat(toronto.stale()).isFalse();
+        assertThat(toronto.alertCount()).isEqualTo(1);
+        assertThat(toronto.current().temperatureC()).isEqualTo(-2.8);
+    }
+
+    @Test
+    void radarParsesLatestFrameTimestampInTorontoAndUnavailableHonestly() throws Exception {
+        String dirUrl = "https://dd.weather.gc.ca/today/radar/CAPPI/GIF/CASFT/";
+        String gifUrl = dirUrl + "202612300718_CASFT_CAPPI_1.5_RAIN.gif";
+        byte[] gifBytes = new byte[]{0x47, 0x49, 0x46, 0x38, 0x39, 0x61};
+
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        when(fetcher.fetch(eq(dirUrl), isNull(), isNull())).thenReturn(
+                new FeedFetchResult(200, fixture("eccc-radar-index-fixture.html"), dirUrl));
+        when(fetcher.fetchBytes(eq(gifUrl))).thenReturn(
+                new FeedFetcher.BinaryFetchResult(200, gifBytes, gifUrl, "image/gif"));
+
+        // 07:18 UTC == 02:18 EST (America/Toronto)
+        WeatherService service = serviceWith(fetcher, Clock.fixed(Instant.parse("2026-12-30T07:20:00Z"), ZoneOffset.UTC));
+        WeatherService.RadarResponse r = service.radar("ottawa");
+        assertThat(r.available()).isTrue();
+        assertThat(r.stale()).isFalse();
+        assertThat(r.station()).isEqualTo("CASFT");
+        assertThat(r.timestampTor()).isEqualTo("02:18");
+        assertThat(r.imageUrl()).isEqualTo("/api/v1/weather/radar/image?area=ottawa");
+        assertThat(service.radarImage("ottawa").bytes()).isEqualTo(gifBytes);
+
+        // Unavailable radar reports honestly
+        FeedFetcher failingFetcher = mock(FeedFetcher.class);
+        when(failingFetcher.fetch(anyString(), isNull(), isNull())).thenReturn(
+                new FeedFetchResult(503, null, dirUrl));
+        WeatherService failingService = serviceWith(failingFetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        WeatherService.RadarResponse unavailable = failingService.radar("ottawa");
+        assertThat(unavailable.available()).isFalse();
+        assertThat(unavailable.error()).contains("503");
+        assertThat(failingService.radarImage("ottawa")).isNull();
+    }
+
+    @Test
+    void unknownAreaOrTierThrowsIllegalArgument() {
+        FeedFetcher fetcher = mock(FeedFetcher.class);
+        WeatherService service = serviceWith(fetcher, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+        assertThat(service.isValidArea("ottawa")).isTrue();
+        assertThat(service.isValidArea("mars")).isFalse();
+        assertThat(service.hasRadar("newyork")).isFalse();
+        assertThatThrownBy(() -> service.current("mars")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.tier("galaxy")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.radar("newyork")).isInstanceOf(IllegalArgumentException.class);
     }
 }

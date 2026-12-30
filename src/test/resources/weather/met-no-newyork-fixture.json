@@ -1,0 +1,67 @@
+{
+  "type": "Feature",
+  "geometry": { "type": "Point", "coordinates": [-74.006, 40.7128, 28] },
+  "properties": {
+    "meta": {
+      "updated_at": "2026-12-30T05:30:00Z",
+      "units": {
+        "air_temperature": "celsius",
+        "relative_humidity": "%",
+        "wind_from_direction": "degrees",
+        "wind_speed": "m/s"
+      }
+    },
+    "timeseries": [
+      {
+        "time": "2026-12-30T06:00:00Z",
+        "data": {
+          "instant": {
+            "details": {
+              "air_temperature": 2.0,
+              "relative_humidity": 85.4,
+              "wind_from_direction": 315.0,
+              "wind_speed": 3.5
+            }
+          },
+          "next_1_hours": { "summary": { "symbol_code": "sleet" } }
+        }
+      },
+      {
+        "time": "2026-12-30T17:00:00Z",
+        "data": {
+          "instant": {
+            "details": { "air_temperature": 5.2, "relative_humidity": 70.0, "wind_from_direction": 270.0, "wind_speed": 4.0 }
+          },
+          "next_1_hours": { "summary": { "symbol_code": "partlycloudy_day" } }
+        }
+      },
+      {
+        "time": "2026-12-31T17:00:00Z",
+        "data": {
+          "instant": {
+            "details": { "air_temperature": 6.4, "relative_humidity": 65.0, "wind_from_direction": 225.0, "wind_speed": 2.5 }
+          },
+          "next_6_hours": { "summary": { "symbol_code": "clearsky_day" } }
+        }
+      },
+      {
+        "time": "2027-01-01T17:00:00Z",
+        "data": {
+          "instant": {
+            "details": { "air_temperature": 7.6, "relative_humidity": 60.0, "wind_from_direction": 180.0, "wind_speed": 3.0 }
+          },
+          "next_6_hours": { "summary": { "symbol_code": "lightrain" } }
+        }
+      },
+      {
+        "time": "2027-01-02T17:00:00Z",
+        "data": {
+          "instant": {
+            "details": { "air_temperature": 4.1, "relative_humidity": 68.0, "wind_from_direction": 0.0, "wind_speed": 5.0 }
+          },
+          "next_6_hours": { "summary": { "symbol_code": "cloudy" } }
+        }
+      }
+    ]
+  }
+}
