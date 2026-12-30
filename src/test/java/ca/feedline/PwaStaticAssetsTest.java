@@ -57,9 +57,24 @@ class PwaStaticAssetsTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/javascript"))
                 .andReturn().getResponse().getContentAsString();
+        assertThat(body).contains("const CACHE_NAME = 'feedline-app-shell-");
+        assertThat(body).doesNotContain("@maven.build.timestamp@");
+        assertThat(body).contains("skipWaiting()");
+        assertThat(body).contains("clients.claim()");
+        assertThat(body).contains("caches.delete(");
+        assertThat(body).contains("isHtmlOrNavigation");
         assertThat(body).contains("/api/");
         assertThat(body).contains("x-offline");
         assertThat(body).contains("offline");
+    }
+
+    @Test
+    void serviceWorkerJsIsSyntacticallyValid() throws Exception {
+        String body = mockMvc.perform(get("/sw.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertJsSyntacticallyValid("sw", body);
     }
 
     @Test
@@ -87,6 +102,8 @@ class PwaStaticAssetsTest {
         assertThat(body).contains("name=\"theme-color\"");
         assertThat(body).contains("content=\"#0b1117\"");
         assertThat(body).contains("/sw.js");
+        assertThat(body).contains("updateViaCache: 'none'");
+        assertThat(body).contains("reg.update()");
         assertThat(body).contains("/ops.css");
         assertThat(body).contains("/ops.js");
     }
@@ -97,7 +114,11 @@ class PwaStaticAssetsTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("ops", ".js");
+        assertJsSyntacticallyValid("ops", body);
+    }
+
+    private static void assertJsSyntacticallyValid(String prefix, String body) throws Exception {
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile(prefix, ".js");
         try {
             java.nio.file.Files.writeString(tmp, body);
             ProcessBuilder pb = new ProcessBuilder("node", "--check", tmp.toString());
@@ -106,7 +127,7 @@ class PwaStaticAssetsTest {
             String output = new String(proc.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             int exit = proc.waitFor();
             assertThat(exit)
-                    .as("ops.js must be syntactically valid (node --check). Output:%n%s", output)
+                    .as("%s.js must be syntactically valid (node --check). Output:%n%s", prefix, output)
                     .isZero();
         } finally {
             java.nio.file.Files.deleteIfExists(tmp);
